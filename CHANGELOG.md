@@ -72,6 +72,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 输出后处理链（free / premium）：原始日志 → 颜色净化（白名单 & 代码、末尾孤立 & 移除、&k 限长）
   → 空回复兜底 → 按长度/句子边界拆分，并按 300-600ms 间隔分条发送（模拟打字节奏）。
 
+### Fixed（升级 / 构建）
+
+- 修复升级后新配置项不生效：启动 / 重载时会自动把新版默认配置项合并进旧配置文件
+  （`mood`、`interactions`、`chat`、`persona` 的 `layers` 等），无需手动删配置。
+- 修复付费版混淆步骤路径翻倍导致 ProGuard 报 `Can't find file .../target/.../target/...jar`
+  （`injar` / `outjar` 改为相对 `target` 的路径）。
+- 主界面补上心情显示（饱食度 + 心情）。
+
 ## [1.0.0] - 2026-10-31
 
 ### Added

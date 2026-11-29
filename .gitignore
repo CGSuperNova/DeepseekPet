@@ -52,3 +52,5 @@ rag-bridge/venv/
 # ===== 运行时 =====
 plugins/DeepseekPet/memory/
 plugins/DeepseekPet/cache/
+
+Github Action buildLog/

@@ -4,6 +4,9 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +33,7 @@ public final class ConfigManager {
         plugin.saveDefaultConfig();
         plugin.reloadConfig();
         this.config = (YamlConfiguration) plugin.getConfig();
+        mergeDefaults(this.config, "config.yml");
         this.persona = load("persona.yml");
         this.ambient = load("ambient.yml");
         this.feeding = load("feeding/config.yml");
@@ -41,7 +45,37 @@ public final class ConfigManager {
         if (!file.exists()) {
             plugin.saveResource(name, false);
         }
-        return YamlConfiguration.loadConfiguration(file);
+        YamlConfiguration loaded = YamlConfiguration.loadConfiguration(file);
+        mergeDefaults(loaded, name);
+        return loaded;
+    }
+
+    /**
+     * 把 jar 内新版默认配置里「用户配置还没写的键」补进来并落盘，
+     * 这样升级后新增的配置项（mood / interactions / chat / layers 等）会自动生效。
+     */
+    private void mergeDefaults(YamlConfiguration user, String name) {
+        try (InputStream in = plugin.getResource(name)) {
+            if (in == null) {
+                return;
+            }
+            YamlConfiguration defaults = YamlConfiguration.loadConfiguration(
+                    new InputStreamReader(in, StandardCharsets.UTF_8));
+            boolean changed = false;
+            for (String key : defaults.getKeys(true)) {
+                if (defaults.isConfigurationSection(key) || user.contains(key)) {
+                    continue;
+                }
+                user.set(key, defaults.get(key));
+                changed = true;
+            }
+            if (changed) {
+                user.save(new File(plugin.getDataFolder(), name));
+                plugin.getLogger().info("已把新版默认配置项合并进 " + name);
+            }
+        } catch (Exception e) {
+            plugin.getLogger().warning("合并默认配置 " + name + " 失败：" + e.getMessage());
+        }
     }
 
     public YamlConfiguration config() {

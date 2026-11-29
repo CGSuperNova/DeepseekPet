@@ -119,9 +119,11 @@ public final class DialogGui {
 
         List<DialogBody> body = new ArrayList<>();
         body.add(DialogBody.plainMessage(Component.text(
-                "🐋 状态：" + core.feeding().statusLine(player.getUniqueId()), NamedTextColor.GRAY)));
+                "🐋 饱食度：" + core.feeding().statusLine(player.getUniqueId()), NamedTextColor.GRAY)));
         body.add(DialogBody.plainMessage(Component.text(
-                "显示：" + (visible ? "是" : "否"), NamedTextColor.GRAY)));
+                "💭 心情：" + core.mood().statusLine(player.getUniqueId()), NamedTextColor.GRAY)));
+        body.add(DialogBody.plainMessage(Component.text(
+                "👀 显示：" + (visible ? "是" : "否"), NamedTextColor.GRAY)));
         body.add(DialogBody.item(new ItemStack(Material.HEART_OF_THE_SEA)).build());
 
         return Dialog.create(builder -> builder.empty()
