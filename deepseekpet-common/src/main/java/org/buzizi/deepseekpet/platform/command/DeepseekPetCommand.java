@@ -8,6 +8,7 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.buzizi.deepseekpet.DeepseekPetCore;
 import org.buzizi.deepseekpet.avatar.PetInstance;
+import org.buzizi.deepseekpet.platform.lang.Lang;
 import org.buzizi.deepseekpet.platform.util.Text;
 
 import java.util.ArrayList;
@@ -23,9 +24,11 @@ public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
     );
 
     private final DeepseekPetCore core;
+    private final Lang lang;
 
     public DeepseekPetCommand(DeepseekPetCore core) {
         this.core = core;
+        this.lang = core.lang();
     }
 
     @Override
@@ -59,7 +62,7 @@ public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
         }
         PetInstance pet = core.pets().spawnPet(player);
         if (pet != null) {
-            player.sendMessage(Text.color(core.config().message("pet-spawned", "&b你的鲸鱼娘已经来到你身边啦～")));
+            player.sendMessage(lang.c("pet-spawned", "&b你的鲸鱼娘已经来到你身边啦～"));
         }
     }
 
@@ -69,11 +72,11 @@ public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
             return;
         }
         if (core.pets().byPlayer(player.getUniqueId()) == null) {
-            player.sendMessage(Text.color(core.config().message("no-pet", "&e你还没有鲸鱼娘，输入 /dp show 召唤一只吧")));
+            player.sendMessage(lang.c("no-pet", "&e你还没有鲸鱼娘，输入 /dp show 召唤一只吧"));
             return;
         }
         core.pets().despawnPet(player.getUniqueId());
-        player.sendMessage(Text.color(core.config().message("pet-hidden", "&b鲸鱼娘已经隐藏啦（输入 /dp show 重新召唤）")));
+        player.sendMessage(lang.c("pet-hidden", "&b鲸鱼娘已经隐藏啦（输入 /dp show 重新召唤）"));
     }
 
     private void handleToggle(CommandSender sender) {
@@ -83,9 +86,9 @@ public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
         }
         boolean visible = core.pets().toggle(player);
         if (visible) {
-            player.sendMessage(Text.color(core.config().message("pet-spawned", "&b你的鲸鱼娘已经来到你身边啦～")));
+            player.sendMessage(lang.c("pet-spawned", "&b你的鲸鱼娘已经来到你身边啦～"));
         } else {
-            player.sendMessage(Text.color(core.config().message("pet-hidden", "&b鲸鱼娘已经隐藏啦（输入 /dp show 重新召唤）")));
+            player.sendMessage(lang.c("pet-hidden", "&b鲸鱼娘已经隐藏啦（输入 /dp show 重新召唤）"));
         }
     }
 
@@ -96,7 +99,7 @@ public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
         }
         PetInstance pet = core.pets().byPlayer(player.getUniqueId());
         if (pet == null) {
-            player.sendMessage(Text.color(core.config().message("no-pet", "&e你还没有鲸鱼娘，输入 /dp show 召唤一只吧")));
+            player.sendMessage(lang.c("no-pet", "&e你还没有鲸鱼娘，输入 /dp show 召唤一只吧"));
             return;
         }
         boolean next;
@@ -108,7 +111,7 @@ public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
             next = !pet.isFollowEnabled();
         }
         pet.setFollow(next);
-        player.sendMessage(Text.color(next ? "&b鲸鱼娘开始跟随你啦～" : "&e鲸鱼娘已停止跟随"));
+        player.sendMessage(lang.c(next ? "follow-on" : "follow-off", next ? "&b鲸鱼娘开始跟随你啦～" : "&e鲸鱼娘已停止跟随"));
         core.log().event(player.getName(), "跟随切换", next ? "开" : "关");
     }
 
@@ -130,41 +133,41 @@ public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
         switch (mode) {
             case "pettoplayer" -> core.teleportPetToPlayer(player);
             case "playertopet" -> core.teleportPlayerToPet(player);
-            default -> player.sendMessage(Text.color("&f/dp tp pettoplayer &7把鲸鱼娘传送到你身边；&f/dp tp playertopet &7把自己传送到鲸鱼娘身边"));
+            default -> player.sendMessage(lang.c("cmd-tp-usage", "&f/dp tp pettoplayer &7把鲸鱼娘传送到你身边；&f/dp tp playertopet &7把自己传送到鲸鱼娘身边"));
         }
     }
 
     /** /dp execute <事件> <玩家|all> [-f] —— 直接触发鲸鱼娘事件。 */
     private void handleExecute(CommandSender sender, String[] args) {
         if (!sender.hasPermission("deepseekpet.admin")) {
-            sender.sendMessage(Text.color("&c你没有权限执行该命令"));
+            sender.sendMessage(lang.c("cmd-no-permission", "&c你没有权限执行该命令"));
             return;
         }
         if (args.length < 3) {
-            sender.sendMessage(Text.color("&f/dp execute <事件> <玩家|all> [-f] &7直接触发鲸鱼娘事件"));
-            sender.sendMessage(Text.color("&7可用事件：" + String.join(", ", core.events().ids())));
+            sender.sendMessage(lang.c("cmd-execute-usage", "&f/dp execute <事件> <玩家|all> [-f] &7直接触发鲸鱼娘事件"));
+            sender.sendMessage(Text.color(lang.tf("cmd-available-events", "&7可用事件：%s", String.join(", ", core.events().ids()))));
             return;
         }
         String eventId = args[1];
         String target = args[2];
         boolean force = args.length >= 4 && "-f".equalsIgnoreCase(args[3]);
         if (core.events().get(eventId) == null) {
-            sender.sendMessage(Text.color("&c未知事件：&f" + eventId));
+            sender.sendMessage(Text.color(lang.tf("cmd-unknown-event", "&c未知事件：&f%s", eventId)));
             return;
         }
         if ("all".equalsIgnoreCase(target)) {
             for (Player player : Bukkit.getOnlinePlayers()) {
                 core.events().execute(eventId, player, force);
             }
-            sender.sendMessage(Text.color("&b已对全体玩家触发事件 &f" + eventId));
+            sender.sendMessage(Text.color(lang.tf("cmd-event-triggered-all", "&b已对全体玩家触发事件 &f%s", eventId)));
         } else {
             Player player = Bukkit.getPlayerExact(target);
             if (player == null) {
-                sender.sendMessage(Text.color("&c玩家不在线：&f" + target));
+                sender.sendMessage(Text.color(lang.tf("cmd-player-offline", "&c玩家不在线：&f%s", target)));
                 return;
             }
             boolean ok = core.events().execute(eventId, player, force);
-            sender.sendMessage(Text.color(ok ? "&b已触发事件 &f" + eventId : "&e事件被冲突拒绝（可加 -f 强制）"));
+            sender.sendMessage(Text.color(lang.t(ok ? "cmd-event-triggered" : "cmd-event-conflict", ok ? "&b已触发事件 &f" + eventId : "&e事件被冲突拒绝（可加 -f 强制）")));
         }
     }
 
@@ -175,15 +178,15 @@ public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
             return;
         }
         if (args.length < 2) {
-            sender.sendMessage(Text.color("&f/dp interact <行为> &7对鲸鱼娘执行互动"));
-            sender.sendMessage(Text.color("&7可用行为：" + availableInteractionNames()));
+            sender.sendMessage(lang.c("cmd-interact-usage", "&f/dp interact <行为> &7对鲸鱼娘执行互动"));
+            sender.sendMessage(Text.color(lang.tf("cmd-available-interactions", "&7可用行为：%s", availableInteractionNames())));
             return;
         }
         String id = args[1].toLowerCase();
         var action = core.interactions().action(id);
         if (action == null) {
-            sender.sendMessage(Text.color("&c未知互动：&f" + id));
-            sender.sendMessage(Text.color("&7可用行为：" + availableInteractionNames()));
+            sender.sendMessage(Text.color(lang.tf("cmd-unknown-interact", "&c未知互动：&f%s", id)));
+            sender.sendMessage(Text.color(lang.tf("cmd-available-interactions", "&7可用行为：%s", availableInteractionNames())));
             return;
         }
         core.interactions().execute(player, id);
@@ -196,7 +199,7 @@ public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
                 names.add(action.id());
             }
         }
-        return names.isEmpty() ? "（无可用互动）" : String.join(", ", names);
+        return names.isEmpty() ? lang.t("cmd-no-interactions", "（无可用互动）") : String.join(", ", names);
     }
 
     private void handleEnd(CommandSender sender) {
@@ -214,47 +217,49 @@ public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
         }
         int hunger = core.feeding().hunger(player.getUniqueId());
         int max = core.feeding().maxHunger();
-        player.sendMessage(Text.color("&b鲸鱼娘的饱食度：&f" + hunger + "/" + max));
+        player.sendMessage(Text.color(lang.tf("cmd-hunger", "&b鲸鱼娘的饱食度：&f%d/%d", hunger, max)));
     }
 
     private void handleReload(CommandSender sender) {
         if (!sender.hasPermission("deepseekpet.admin")) {
-            sender.sendMessage(Text.color("&c你没有权限执行此操作"));
+            sender.sendMessage(lang.c("cmd-no-permission-op", "&c你没有权限执行此操作"));
             return;
         }
         core.config().reload();
+        core.lang().reload();
         core.ambient().reloadRules();
         core.feeding().reload();
-        sender.sendMessage(Text.color(core.config().message("reloaded", "&aDeepseekPet 配置已重载")));
+        sender.sendMessage(lang.c("reloaded", "&aDeepseekPet 配置已重载"));
     }
 
     private void handleInfo(CommandSender sender) {
-        sender.sendMessage(Text.color("&bDeepseekPet &fv" + core.plugin().getDescription().getVersion()
-                + (core.isPremium() ? " &6(Premium)" : " &7(Free)") + " &f作者：buzizi"));
+        sender.sendMessage(Text.color(lang.tf("cmd-info", "&bDeepseekPet &fv%s%s &f作者：buzizi",
+                core.plugin().getDescription().getVersion(),
+                core.isPremium() ? " &6(Premium)" : " &7(Free)")));
     }
 
     private Player requirePlayer(CommandSender sender) {
         if (sender instanceof Player player) {
             return player;
         }
-        sender.sendMessage(Text.color("&c该指令只能由玩家执行"));
+        sender.sendMessage(lang.c("cmd-player-only", "&c该指令只能由玩家执行"));
         return null;
     }
 
     private void sendHelp(CommandSender sender) {
-        sender.sendMessage(Text.color("&b===== DeepseekPet 帮助 ====="));
-        sender.sendMessage(Text.color("&f/dp show &7召唤鲸鱼娘"));
-        sender.sendMessage(Text.color("&f/dp hide &7收起鲸鱼娘"));
-        sender.sendMessage(Text.color("&f/dp toggle &7显示/隐藏切换"));
-        sender.sendMessage(Text.color("&f/dp follow [on|off] &7切换跟随"));
-        sender.sendMessage(Text.color("&f/dp gui &7打开鲸鱼娘主界面"));
-        sender.sendMessage(Text.color("&f/dp tp pettoplayer|playertopet &7传送鲸鱼娘 / 传送到鲸鱼娘"));
-        sender.sendMessage(Text.color("&f/dp interact <行为> &7对鲸鱼娘互动（摸头/捏脸/抱抱/背起）"));
-        sender.sendMessage(Text.color("&f/dp end &7结束与鲸鱼娘的对话"));
-        sender.sendMessage(Text.color("&f/dp hunger &7查看鲸鱼娘的饱食度"));
-        sender.sendMessage(Text.color("&f/dp info &7查看版本"));
+        sender.sendMessage(lang.c("cmd-help-header", "&b===== DeepseekPet 帮助 ====="));
+        sender.sendMessage(lang.c("cmd-help-show", "&f/dp show &7召唤鲸鱼娘"));
+        sender.sendMessage(lang.c("cmd-help-hide", "&f/dp hide &7收起鲸鱼娘"));
+        sender.sendMessage(lang.c("cmd-help-toggle", "&f/dp toggle &7显示/隐藏切换"));
+        sender.sendMessage(lang.c("cmd-help-follow", "&f/dp follow [on|off] &7切换跟随"));
+        sender.sendMessage(lang.c("cmd-help-gui", "&f/dp gui &7打开鲸鱼娘主界面"));
+        sender.sendMessage(lang.c("cmd-help-tp", "&f/dp tp pettoplayer|playertopet &7传送鲸鱼娘 / 传送到鲸鱼娘"));
+        sender.sendMessage(lang.c("cmd-help-interact", "&f/dp interact <行为> &7对鲸鱼娘互动（摸头/捏脸/抱抱/背起）"));
+        sender.sendMessage(lang.c("cmd-help-end", "&f/dp end &7结束与鲸鱼娘的对话"));
+        sender.sendMessage(lang.c("cmd-help-hunger", "&f/dp hunger &7查看鲸鱼娘的饱食度"));
+        sender.sendMessage(lang.c("cmd-help-info", "&f/dp info &7查看版本"));
         if (sender.hasPermission("deepseekpet.admin")) {
-            sender.sendMessage(Text.color("&f/dp reload &7重载配置"));
+            sender.sendMessage(lang.c("cmd-help-reload", "&f/dp reload &7重载配置"));
         }
     }
 

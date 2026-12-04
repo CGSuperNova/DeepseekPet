@@ -5,6 +5,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.buzizi.deepseekpet.DeepseekPetCore;
 import org.buzizi.deepseekpet.avatar.PetInstance;
+import org.buzizi.deepseekpet.platform.lang.Lang;
 import org.buzizi.deepseekpet.platform.util.Text;
 import org.buzizi.deepseekpet.status.Mood;
 
@@ -26,11 +27,13 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class InteractionService {
 
     private final DeepseekPetCore core;
+    private final Lang lang;
     private final Map<String, InteractionAction> actions = new LinkedHashMap<>();
     private final Map<String, Deque<Long>> history = new ConcurrentHashMap<>();
 
     public InteractionService(DeepseekPetCore core) {
         this.core = core;
+        this.lang = core.lang();
         reload();
     }
 
@@ -78,17 +81,18 @@ public final class InteractionService {
     public boolean execute(Player player, String id) {
         InteractionAction action = actions.get(id);
         if (action == null || !action.enabled()) {
-            player.sendMessage(Text.color("&e这个互动暂时不可用"));
+            player.sendMessage(lang.c("interact-unavailable", "&e这个互动暂时不可用"));
             return false;
         }
         PetInstance pet = core.pets().byPlayer(player.getUniqueId());
         if (pet == null || !pet.isValid() || pet.entity() == null) {
-            player.sendMessage(Text.color("&e你还没有鲸鱼娘，输入 /dp show 召唤一只吧"));
+            player.sendMessage(lang.c("no-pet", "&e你还没有鲸鱼娘，输入 /dp show 召唤一只吧"));
             return false;
         }
         Mood mood = core.mood().mood(player.getUniqueId());
         if (!action.allowedMoods().isEmpty() && !action.allowedMoods().contains(mood)) {
-            player.sendMessage(Text.color("&e鲸鱼娘现在的心情（" + mood.display() + "）不太想" + action.name()));
+            player.sendMessage(Text.color(lang.tf("interact-mood-reject",
+                    "&e鲸鱼娘现在的心情（%s）不太想%s", lang.t("mood-" + mood.name(), mood.display()), displayName(action))));
             return false;
         }
         long now = System.currentTimeMillis();
@@ -103,7 +107,8 @@ public final class InteractionService {
                 if (action.overLimitEvent() != null && !action.overLimitEvent().isBlank()) {
                     core.events().execute(action.overLimitEvent(), player, false);
                 }
-                player.sendMessage(Text.color("&e" + action.name() + "太频繁啦，让鲸鱼娘歇一会儿吧"));
+                player.sendMessage(Text.color(lang.tf("interact-too-often",
+                        "&e%s太频繁啦，让鲸鱼娘歇一会儿吧", displayName(action))));
                 return false;
             }
             times.addLast(now);
@@ -121,10 +126,10 @@ public final class InteractionService {
             Entity entity = pet.entity();
             if (entity.getVehicle() != null) {
                 entity.leaveVehicle();
-                player.sendMessage(Text.color("&b鲸鱼娘下来啦"));
+                player.sendMessage(lang.c("interact-carried-down", "&b鲸鱼娘下来啦"));
             } else {
                 player.addPassenger(entity);
-                player.sendMessage(Text.color("&b鲸鱼娘爬到你背上了～"));
+                player.sendMessage(lang.c("interact-carried-up", "&b鲸鱼娘爬到你背上了～"));
             }
         }
         if (core.isPremium() && action.animation() != null && !action.animation().isBlank()) {
@@ -132,8 +137,13 @@ public final class InteractionService {
         }
         pet.playClickSound();
         if (!carry) {
-            player.sendMessage(Text.color("&b你" + action.name() + "了鲸鱼娘"));
+            player.sendMessage(Text.color(lang.tf("interact-success", "&b你%s了鲸鱼娘", displayName(action))));
         }
         core.log().event(player.getName(), "互动", action.name());
+    }
+
+    /** 互动的显示名：优先语言文件，缺失回退到配置里的 name。 */
+    private String displayName(InteractionAction action) {
+        return lang.t("interact-name-" + action.id(), action.name());
     }
 }

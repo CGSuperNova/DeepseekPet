@@ -9,13 +9,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- 新增多语言支持（中 / 英）：新增 `Lang` 语言管理器与 `lang/messages_zh.yml`、`lang/messages_en.yml`，
+  `config.yml` 增加 `language` 键（`zh` / `en`），所有面向玩家的 UI / 系统提示统一走语言文件，
+  鲸鱼娘的角色台词（persona / ambient / feeding）仍保持中文人设。
 - 新增 `/dp interact <行为>` 命令（free / premium 均含）：可直接对鲸鱼娘执行摸头 / 捏脸 / 抱抱 / 背起
   等互动行为，无需点击 GUI；支持 tab 补全行为名，行为清单动态读取 `InteractionService` 配置。
 - 新增旧配置自动兼容 / 升级机制（`ConfigMigration`）：升级到新版后，旧配置文件会被自动迁移到
   新版结构（键重命名、结构迁移、值规范化三类规则），迁移幂等、自动落盘，无需手动删配置。
 - 新增 MIT 许可证（`LICENSE`）。
+
+### Changed
+
+- 优化 GUI（Paper Dialog）：主界面增加分区标题与状态颜色层次（饱食度黄 / 心情紫 / 显示绿红），
+  对话页区分鲸鱼娘（青）与玩家（白）消息，全部文案接入多语言。
 - 付费版 `deepseekpet-premium/` 改为私有模块：加入 `.gitignore`，不再推送到公开仓库；
   本地构建需显式激活 `-Ppremium` profile。
+
+### Fixed
+
+- 修复 `ChatService.available()` 空实现：现在会真实探测 RAG `/health` 或直连大模型是否已配置。
+- 修复 premium `PlayerInfoFeature.onDisable()` 空操作：新增 `PlayerContextBuilder.unregister()`，
+  卸载时清理注册的 context provider，避免热重载 / 反复启停累积重复读取器。
 - 新增喂食系统（free / premium 均含）：
   - 鲸鱼娘拥有 20 点饱食度，随时间自然减少、每次主动对话也会消耗；
   - 手持可食用物品右键（双击确认）喂食，恢复值默认取原版食物，可在 `feeding/foods.yml` 覆盖；

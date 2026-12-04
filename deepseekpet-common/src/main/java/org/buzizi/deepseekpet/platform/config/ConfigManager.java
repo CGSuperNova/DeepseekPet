@@ -94,8 +94,22 @@ public final class ConfigManager {
         }
     }
 
+    public JavaPlugin plugin() {
+        return plugin;
+    }
+
     public YamlConfiguration config() {
         return config;
+    }
+
+    /** 语言代码（zh / en），见 lang/messages_*.yml。 */
+    public String language() {
+        return config.getString("language", "zh");
+    }
+
+    /** 读取一个字符串配置（供 Lang 回退使用）。 */
+    public String getString(String path, String def) {
+        return config.getString(path, def);
     }
 
     public YamlConfiguration persona() {

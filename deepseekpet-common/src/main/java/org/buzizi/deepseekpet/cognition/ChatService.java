@@ -40,7 +40,12 @@ public final class ChatService {
 
     /** 是否有可用的 AI 通道（RAG 在线，或已配置直连大模型）。 */
     public boolean available() {
-        return true; // 实际可用性由 ask() 抛异常判断，这里先乐观返回
+        // RAG 服务在线即可用
+        if (rag.isHealthy()) {
+            return true;
+        }
+        // RAG 离线但配置了直连大模型且开启兜底，也可用
+        return config.fallbackToLlm() && llm.isConfigured();
     }
 
     /**

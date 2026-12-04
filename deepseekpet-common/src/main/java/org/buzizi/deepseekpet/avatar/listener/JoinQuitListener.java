@@ -7,7 +7,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.buzizi.deepseekpet.DeepseekPetCore;
-import org.buzizi.deepseekpet.platform.util.Text;
 
 /**
  * 进服自动生成鲸鱼娘，退出时收回。
@@ -33,7 +32,7 @@ public final class JoinQuitListener implements Listener {
             }
             var pet = core.pets().spawnPet(player);
             if (pet != null) {
-                player.sendMessage(Text.color(core.config().message("pet-spawned", "&b你的鲸鱼娘已经来到你身边啦～")));
+                player.sendMessage(core.lang().c("pet-spawned", "&b你的鲸鱼娘已经来到你身边啦～"));
             }
         }, 5L);
     }

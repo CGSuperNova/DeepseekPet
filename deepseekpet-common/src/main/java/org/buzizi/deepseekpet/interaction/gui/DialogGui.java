@@ -18,6 +18,8 @@ import org.bukkit.inventory.ItemStack;
 import org.buzizi.deepseekpet.DeepseekPetCore;
 import org.buzizi.deepseekpet.avatar.PetInstance;
 import org.buzizi.deepseekpet.cognition.Message;
+import org.buzizi.deepseekpet.platform.lang.Lang;
+import org.buzizi.deepseekpet.status.Mood;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +36,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class DialogGui {
 
     private final DeepseekPetCore core;
+    private final Lang lang;
     /** 处于「GUI 对话模式」的玩家（收到回复后自动刷新对话页面）。 */
     private final java.util.Set<java.util.UUID> guiDialog = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** 正在思考的玩家 -> 开始时间。 */
@@ -43,6 +46,7 @@ public final class DialogGui {
 
     public DialogGui(DeepseekPetCore core) {
         this.core = core;
+        this.lang = core.lang();
     }
 
     public boolean isThinking(Player player) {
@@ -118,34 +122,54 @@ public final class DialogGui {
         boolean visible = pet != null && pet.isValid();
 
         List<DialogBody> body = new ArrayList<>();
+        // 状态区：分区标题 + 三行状态，层次分明
+        UUID pid = player.getUniqueId();
+        int hunger = core.feeding().hunger(pid);
+        int maxHunger = core.feeding().maxHunger();
+        Mood mood = core.mood().mood(pid);
+        int moodValue = core.mood().value(pid);
+        body.add(DialogBody.plainMessage(Component.text("━━━━━━━━━━━━━━━━━━━", NamedTextColor.DARK_GRAY)));
         body.add(DialogBody.plainMessage(Component.text(
-                "🐋 饱食度：" + core.feeding().statusLine(player.getUniqueId()), NamedTextColor.GRAY)));
+                lang.tf("gui-main-hunger", "🐋 饱食度：%s", hunger + "/" + maxHunger),
+                NamedTextColor.YELLOW)));
         body.add(DialogBody.plainMessage(Component.text(
-                "💭 心情：" + core.mood().statusLine(player.getUniqueId()), NamedTextColor.GRAY)));
+                lang.tf("gui-main-mood", "💭 心情：%s",
+                        lang.t("mood-" + mood.name(), mood.display()) + "（" + moodValue + "/100）"),
+                NamedTextColor.LIGHT_PURPLE)));
         body.add(DialogBody.plainMessage(Component.text(
-                "👀 显示：" + (visible ? "是" : "否"), NamedTextColor.GRAY)));
+                lang.tf("gui-main-visible", "👀 显示：%s",
+                        lang.t(visible ? "gui-main-yes" : "gui-main-no", visible ? "是" : "否")),
+                visible ? NamedTextColor.GREEN : NamedTextColor.RED)));
+        body.add(DialogBody.plainMessage(Component.text("━━━━━━━━━━━━━━━━━━━", NamedTextColor.DARK_GRAY)));
         body.add(DialogBody.item(new ItemStack(Material.HEART_OF_THE_SEA)).build());
 
         return Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(Component.text("鲸鱼娘 · 主界面", NamedTextColor.AQUA))
+                .base(DialogBase.builder(Component.text(lang.t("gui-main-title", "鲸鱼娘 · 主界面"), NamedTextColor.AQUA))
                         .body(body)
                         .inputs(List.of(
-                                DialogInput.bool("show", Component.text("显示鲸鱼娘"), visible, "显示", "隐藏")
+                                DialogInput.bool("show",
+                                        Component.text(lang.t("gui-main-input-show", "显示鲸鱼娘")),
+                                        visible,
+                                        lang.t("gui-main-show", "显示"),
+                                        lang.t("gui-main-hide", "隐藏"))
                         ))
                         .canCloseWithEscape(true)
                         .build())
                 .type(DialogType.multiAction(List.of(
-                        button("与鲸鱼娘对话", NamedTextColor.GOLD, "打开对话界面", (view, audience) -> {
+                        button(lang.t("gui-main-btn-chat", "与鲸鱼娘对话"), NamedTextColor.GOLD,
+                                lang.t("gui-main-btn-chat-tip", "打开对话界面"), (view, audience) -> {
                             if (audience instanceof Player p) {
                                 p.showDialog(buildDialog(p));
                             }
                         }),
-                        button("与鲸鱼娘互动", NamedTextColor.GREEN, "喂食教程 / 传送", (view, audience) -> {
+                        button(lang.t("gui-main-btn-interact", "与鲸鱼娘互动"), NamedTextColor.GREEN,
+                                lang.t("gui-main-btn-interact-tip", "喂食教程 / 传送"), (view, audience) -> {
                             if (audience instanceof Player p) {
                                 p.showDialog(buildInteract(p));
                             }
                         }),
-                        button("应用显示开关", NamedTextColor.YELLOW, "按上面的开关显示 / 隐藏鲸鱼娘", (view, audience) -> {
+                        button(lang.t("gui-main-btn-apply", "应用显示开关"), NamedTextColor.YELLOW,
+                                lang.t("gui-main-btn-apply-tip", "按上面的开关显示 / 隐藏鲸鱼娘"), (view, audience) -> {
                             if (!(audience instanceof Player p)) {
                                 return;
                             }
@@ -170,33 +194,46 @@ public final class DialogGui {
 
     private Dialog buildDialog(Player player) {
         List<DialogBody> body = new ArrayList<>();
+        // 状态行：思考中（黄色，带计时）/ 空闲（绿色）
         if (isThinking(player)) {
             body.add(DialogBody.plainMessage(Component.text(
-                    "状态：思考中（已思考 " + thinkingSeconds(player) + " 秒）", NamedTextColor.YELLOW)));
+                    lang.tf("gui-chat-thinking", "状态：思考中（已思考 %d 秒）", thinkingSeconds(player)),
+                    NamedTextColor.YELLOW)));
         } else {
-            body.add(DialogBody.plainMessage(Component.text("状态：空闲中", NamedTextColor.GREEN)));
+            body.add(DialogBody.plainMessage(Component.text(
+                    lang.t("gui-chat-idle", "状态：空闲中"), NamedTextColor.GREEN)));
         }
+        body.add(DialogBody.plainMessage(Component.text("━━━━━━━━━━━━━━━━━━━", NamedTextColor.DARK_GRAY)));
+
         List<Message> history = core.memory().getHistory(player.getUniqueId());
         int from = Math.max(0, history.size() - 6);
         if (from >= history.size()) {
-            body.add(DialogBody.plainMessage(Component.text("还没有对话，试着说点什么吧～", NamedTextColor.GRAY)));
+            body.add(DialogBody.plainMessage(Component.text(
+                    lang.t("gui-chat-empty", "还没有对话，试着说点什么吧～"), NamedTextColor.GRAY)));
         }
         for (int i = from; i < history.size(); i++) {
             Message m = history.get(i);
-            String who = "assistant".equals(m.getRole()) ? "鲸鱼娘：" : "你：";
-            body.add(DialogBody.plainMessage(Component.text(who + m.getContent(), NamedTextColor.WHITE)));
+            boolean assistant = "assistant".equals(m.getRole());
+            String who = assistant
+                    ? lang.t("gui-chat-whale", "鲸鱼娘：")
+                    : lang.t("gui-chat-you", "你：");
+            NamedTextColor color = assistant ? NamedTextColor.AQUA : NamedTextColor.WHITE;
+            body.add(DialogBody.plainMessage(Component.text(who + m.getContent(), color)));
         }
 
         return Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(Component.text("与鲸鱼娘对话", NamedTextColor.AQUA))
+                .base(DialogBase.builder(Component.text(lang.t("gui-chat-title", "与鲸鱼娘对话"), NamedTextColor.AQUA))
                         .body(body)
                         .inputs(List.of(
-                                DialogInput.text("message", 300, Component.text("要发送的消息"), true, "", 256, null)
+                                DialogInput.text("message", 300,
+                                        Component.text(lang.t("gui-chat-input", "要发送的消息")),
+                                        true, "", 256, null)
                         ))
                         .canCloseWithEscape(true)
                         .build())
                 .type(DialogType.multiAction(List.of(
-                        button("发送", NamedTextColor.GREEN, "把消息发给鲸鱼娘", (view, audience) -> {
+                        button(lang.t("gui-chat-btn-send", "发送"), NamedTextColor.GREEN,
+                                lang.t("gui-chat-btn-send-tip", "把消息发给鲸鱼娘"), (view, audience) -> {
                             if (!(audience instanceof Player p)) {
                                 return;
                             }
@@ -207,7 +244,8 @@ public final class DialogGui {
                             }
                             core.sendGuiDialogMessage(p, msg);
                         }),
-                        button("退出对话", NamedTextColor.RED, "结束与鲸鱼娘的对话", (view, audience) -> {
+                        button(lang.t("gui-chat-btn-exit", "退出对话"), NamedTextColor.RED,
+                                lang.t("gui-chat-btn-exit-tip", "结束与鲸鱼娘的对话"), (view, audience) -> {
                             if (audience instanceof Player p) {
                                 core.exitGuiDialog(p);
                                 p.closeDialog();
@@ -219,41 +257,49 @@ public final class DialogGui {
     // ------------------------------------------------------------ 互动页面
     private Dialog buildInteract(Player player) {
         List<ActionButton> buttons = new ArrayList<>();
+        String prefix = lang.t("gui-interact-btn-prefix", "与鲸鱼娘");
         for (org.buzizi.deepseekpet.interaction.action.InteractionAction action : core.interactions().actions()) {
-            buttons.add(button(action.name(), NamedTextColor.LIGHT_PURPLE, "与鲸鱼娘" + action.name(), (view, audience) -> {
+            String name = lang.t("interact-name-" + action.id(), action.name());
+            buttons.add(button(name, NamedTextColor.LIGHT_PURPLE, prefix + name, (view, audience) -> {
                 if (audience instanceof Player p) {
                     core.interactions().execute(p, action.id());
                     p.showDialog(buildInteract(p));
                 }
             }));
         }
-        buttons.add(button("将鲸鱼娘传送至身边", NamedTextColor.YELLOW, "把鲸鱼娘拉到你身边", (view, audience) -> {
+        buttons.add(button(lang.t("gui-interact-btn-tp-pet", "将鲸鱼娘传送至身边"), NamedTextColor.YELLOW,
+                lang.t("gui-interact-btn-tp-pet-tip", "把鲸鱼娘拉到你身边"), (view, audience) -> {
             if (audience instanceof Player p) {
                 core.teleportPetToPlayer(p);
                 p.closeDialog();
             }
         }));
-        buttons.add(button("将自己传送至鲸鱼娘", NamedTextColor.YELLOW, "传送到鲸鱼娘身边", (view, audience) -> {
+        buttons.add(button(lang.t("gui-interact-btn-tp-player", "将自己传送至鲸鱼娘"), NamedTextColor.YELLOW,
+                lang.t("gui-interact-btn-tp-player-tip", "传送到鲸鱼娘身边"), (view, audience) -> {
             if (audience instanceof Player p) {
                 core.teleportPlayerToPet(p);
                 p.closeDialog();
             }
         }));
-        buttons.add(button("返回主界面", NamedTextColor.GRAY, "回到主界面", (view, audience) -> {
+        buttons.add(button(lang.t("gui-interact-btn-back", "返回主界面"), NamedTextColor.GRAY,
+                lang.t("gui-interact-btn-back-tip", "回到主界面"), (view, audience) -> {
             if (audience instanceof Player p) {
                 p.showDialog(buildMain(p));
             }
         }));
 
         return Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(Component.text("与鲸鱼娘互动", NamedTextColor.AQUA))
+                .base(DialogBase.builder(Component.text(lang.t("gui-interact-title", "与鲸鱼娘互动"), NamedTextColor.AQUA))
                         .body(List.of(
-                                DialogBody.plainMessage(Component.text("🍚 喂食教程", NamedTextColor.GOLD)),
                                 DialogBody.plainMessage(Component.text(
-                                        "手持可食用物品右键鲸鱼娘：第一次提示确认，第二次右键（默认 3 秒内）即可喂食。",
+                                        lang.t("gui-interact-feed-title", "🍚 喂食教程"), NamedTextColor.GOLD)),
+                                DialogBody.plainMessage(Component.text(
+                                        lang.t("gui-interact-feed-line1",
+                                                "手持可食用物品右键鲸鱼娘：第一次提示确认，第二次右键（默认 3 秒内）即可喂食。"),
                                         NamedTextColor.GRAY)),
                                 DialogBody.plainMessage(Component.text(
-                                        "不同食物恢复的饱食度不同（金苹果恢复更多），饱食度归零后鲸鱼娘会拒绝对话。",
+                                        lang.t("gui-interact-feed-line2",
+                                                "不同食物恢复的饱食度不同（金苹果恢复更多），饱食度归零后鲸鱼娘会拒绝对话。"),
                                         NamedTextColor.GRAY))
                         ))
                         .canCloseWithEscape(true)

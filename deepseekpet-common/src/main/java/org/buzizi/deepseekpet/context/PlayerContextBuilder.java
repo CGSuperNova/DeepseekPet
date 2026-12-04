@@ -34,6 +34,13 @@ public final class PlayerContextBuilder {
         }
     }
 
+    /** 移除读取器（按实例匹配，用于功能卸载时清理，避免热重载累积重复）。 */
+    public void unregister(PlayerContextProvider provider) {
+        if (provider != null) {
+            providers.remove(provider);
+        }
+    }
+
     /** 构建玩家信息文本；未启用或全无信息时返回空字符串。 */
     public String build(Player player) {
         if (!config.infoEnabled()) {

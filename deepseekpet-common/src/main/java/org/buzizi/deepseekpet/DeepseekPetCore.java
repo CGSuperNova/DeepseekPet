@@ -35,6 +35,7 @@ import org.buzizi.deepseekpet.platform.event.EventRegistry;
 import org.buzizi.deepseekpet.interaction.action.InteractionService;
 import org.buzizi.deepseekpet.platform.util.PluginLog;
 import org.buzizi.deepseekpet.platform.util.Text;
+import org.buzizi.deepseekpet.platform.lang.Lang;
 
 import java.util.List;
 import java.util.Set;
@@ -51,6 +52,7 @@ public final class DeepseekPetCore {
     private final boolean premium;
 
     private ConfigManager config;
+    private Lang lang;
     private PluginLog log;
     private Persona persona;
     private MemoryStore memory;
@@ -80,6 +82,7 @@ public final class DeepseekPetCore {
         this.log = new PluginLog(plugin);
         this.config = new ConfigManager(plugin);
         this.config.reload();
+        this.lang = new Lang(config);
         this.persona = new Persona(config);
         this.memory = new MemoryStore(plugin, config);
         this.chat = new ChatService(plugin, config, persona);
@@ -170,13 +173,13 @@ public final class DeepseekPetCore {
 
     public void startDialog(Player player) {
         dialogSessions.add(player.getUniqueId());
-        player.sendMessage(Text.color(config.message("dialog-start",
-                "&b现在可以和鲸鱼娘聊天啦，直接输入文字发送即可，输入 &f/dp end &b结束对话")));
+        player.sendMessage(lang.c("dialog-start",
+                "&b现在可以和鲸鱼娘聊天啦，直接输入文字发送即可，输入 &f/dp end &b结束对话"));
     }
 
     public void endDialog(Player player) {
         dialogSessions.remove(player.getUniqueId());
-        player.sendMessage(Text.color(config.message("dialog-end", "&b和鲸鱼娘的对话结束啦～")));
+        player.sendMessage(lang.c("dialog-end", "&b和鲸鱼娘的对话结束啦～"));
     }
 
     /** 静默退出对话模式（不发送提示），用于玩家下线等场景。 */
@@ -205,19 +208,19 @@ public final class DeepseekPetCore {
         dialogGui.exitGuiDialog(player);
         dialogGui.clearThinking(player);
         dialogSessions.remove(player.getUniqueId());
-        player.sendMessage(Text.color(config.message("dialog-end", "&b和鲸鱼娘的对话结束啦～")));
+        player.sendMessage(lang.c("dialog-end", "&b和鲸鱼娘的对话结束啦～"));
     }
 
     /** 把鲸鱼娘传送到玩家身边。 */
     public void teleportPetToPlayer(Player player) {
         PetInstance pet = pets.byPlayer(player.getUniqueId());
         if (pet == null || !pet.isValid() || pet.entity() == null) {
-            player.sendMessage(Text.color(config.message("no-pet", "&e你还没有鲸鱼娘，输入 /dp show 召唤一只吧")));
+            player.sendMessage(lang.c("no-pet", "&e你还没有鲸鱼娘，输入 /dp show 召唤一只吧"));
             return;
         }
         pet.entity().teleport(player.getLocation());
         pet.syncFloatingText();
-        player.sendMessage(Text.color("&b鲸鱼娘已来到你身边～"));
+        player.sendMessage(lang.c("teleport-pet-to-player", "&b鲸鱼娘已来到你身边～"));
         log.event(player.getName(), "传送", "鲸鱼娘→玩家");
     }
 
@@ -225,11 +228,11 @@ public final class DeepseekPetCore {
     public void teleportPlayerToPet(Player player) {
         PetInstance pet = pets.byPlayer(player.getUniqueId());
         if (pet == null || !pet.isValid() || pet.entity() == null) {
-            player.sendMessage(Text.color(config.message("no-pet", "&e你还没有鲸鱼娘，输入 /dp show 召唤一只吧")));
+            player.sendMessage(lang.c("no-pet", "&e你还没有鲸鱼娘，输入 /dp show 召唤一只吧"));
             return;
         }
         player.teleport(pet.entity().getLocation());
-        player.sendMessage(Text.color("&b已传送到鲸鱼娘身边～"));
+        player.sendMessage(lang.c("teleport-player-to-pet", "&b已传送到鲸鱼娘身边～"));
         log.event(player.getName(), "传送", "玩家→鲸鱼娘");
     }
 
@@ -251,7 +254,7 @@ public final class DeepseekPetCore {
         List<Message> prior = List.copyOf(memory.getHistory(id));
         memory.append(id, "user", text);
         if (!gui) {
-            player.sendMessage(Text.color(config.message("thinking", "&7鲸鱼娘正在思考中…")));
+            player.sendMessage(lang.c("thinking", "&7鲸鱼娘正在思考中…"));
         }
         log.event(player.getName(), "发送对话", truncate(text));
 
@@ -277,7 +280,7 @@ public final class DeepseekPetCore {
             return chat.ask(text, prior, system);
         } catch (Exception e) {
             log.error("AI 调用失败", e);
-            String err = config.message("ai-error", "&c鲸鱼娘暂时开小差啦：%error%")
+            String err = lang.t("ai-error", "&c鲸鱼娘暂时开小差啦：%error%")
                     .replace("%error%", e.getMessage() == null ? "未知错误" : e.getMessage());
             return new ChatResult(err, false, List.of(), "error");
         }
@@ -292,7 +295,7 @@ public final class DeepseekPetCore {
 
     private void sendWhaleReply(Player player, String answer, Scene scene) {
         List<String> segments = postProcessor.process(player, answer, scene);
-        Component prefix = Component.text("[鲸鱼娘] ", NamedTextColor.AQUA);
+        Component prefix = Component.text(lang.t("reply-prefix", "[鲸鱼娘] "), NamedTextColor.AQUA);
         int delayMin = Math.max(0, config.replyDelayMinMs());
         int delayMax = Math.max(delayMin, config.replyDelayMaxMs());
         for (int i = 0; i < segments.size(); i++) {
@@ -335,6 +338,10 @@ public final class DeepseekPetCore {
 
     public ConfigManager config() {
         return config;
+    }
+
+    public Lang lang() {
+        return lang;
     }
 
     public Persona persona() {
