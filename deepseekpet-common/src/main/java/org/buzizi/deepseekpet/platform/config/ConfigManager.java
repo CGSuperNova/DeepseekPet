@@ -10,7 +10,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * 负责加载 / 重载三个配置文件：config.yml、persona.yml、ambient.yml。
@@ -18,6 +17,7 @@ import java.util.Objects;
 public final class ConfigManager {
 
     private final JavaPlugin plugin;
+    private final ConfigMigration migration;
 
     private YamlConfiguration config;
     private YamlConfiguration persona;
@@ -27,12 +27,15 @@ public final class ConfigManager {
 
     public ConfigManager(JavaPlugin plugin) {
         this.plugin = plugin;
+        this.migration = new ConfigMigration(plugin);
     }
 
     public void reload() {
         plugin.saveDefaultConfig();
         plugin.reloadConfig();
         this.config = (YamlConfiguration) plugin.getConfig();
+        // 旧配置迁移 + 默认值合并（迁移在前，保证旧值优先、新默认值兜底）
+        migrateAndSave(this.config, "config.yml");
         mergeDefaults(this.config, "config.yml");
         this.persona = load("persona.yml");
         this.ambient = load("ambient.yml");
@@ -46,8 +49,21 @@ public final class ConfigManager {
             plugin.saveResource(name, false);
         }
         YamlConfiguration loaded = YamlConfiguration.loadConfiguration(file);
+        migrateAndSave(loaded, name);
         mergeDefaults(loaded, name);
         return loaded;
+    }
+
+    /** 执行旧配置迁移；有变更则立即落盘，实现「自动升级」。 */
+    private void migrateAndSave(YamlConfiguration user, String name) {
+        if (migration.apply(user, name)) {
+            try {
+                user.save(new File(plugin.getDataFolder(), name));
+                plugin.getLogger().info("已将旧配置 " + name + " 自动升级到新版结构");
+            } catch (Exception e) {
+                plugin.getLogger().warning("保存迁移后的配置 " + name + " 失败：" + e.getMessage());
+            }
+        }
     }
 
     /**

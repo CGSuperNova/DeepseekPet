@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- 新增 `/dp interact <行为>` 命令（free / premium 均含）：可直接对鲸鱼娘执行摸头 / 捏脸 / 抱抱 / 背起
+  等互动行为，无需点击 GUI；支持 tab 补全行为名，行为清单动态读取 `InteractionService` 配置。
+- 新增旧配置自动兼容 / 升级机制（`ConfigMigration`）：升级到新版后，旧配置文件会被自动迁移到
+  新版结构（键重命名、结构迁移、值规范化三类规则），迁移幂等、自动落盘，无需手动删配置。
 - 新增 MIT 许可证（`LICENSE`）。
 - 付费版 `deepseekpet-premium/` 改为私有模块：加入 `.gitignore`，不再推送到公开仓库；
   本地构建需显式激活 `-Ppremium` profile。

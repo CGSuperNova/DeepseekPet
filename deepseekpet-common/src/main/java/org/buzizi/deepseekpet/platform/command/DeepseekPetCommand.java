@@ -19,7 +19,7 @@ import java.util.List;
 public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS = List.of(
-            "show", "hide", "toggle", "follow", "gui", "tp", "execute", "end", "hunger", "reload", "info"
+            "show", "hide", "toggle", "follow", "gui", "tp", "execute", "interact", "end", "hunger", "reload", "info"
     );
 
     private final DeepseekPetCore core;
@@ -42,6 +42,7 @@ public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
             case "gui", "menu" -> handleGui(sender);
             case "tp" -> handleTp(sender, args);
             case "execute" -> handleExecute(sender, args);
+            case "interact" -> handleInteract(sender, args);
             case "end", "exit", "quit" -> handleEnd(sender);
             case "hunger" -> handleHunger(sender);
             case "reload" -> handleReload(sender);
@@ -167,6 +168,37 @@ public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    /** /dp interact <行为> —— 直接对鲸鱼娘执行互动（摸头 / 捏脸 / 抱抱 / 背起）。 */
+    private void handleInteract(CommandSender sender, String[] args) {
+        Player player = requirePlayer(sender);
+        if (player == null) {
+            return;
+        }
+        if (args.length < 2) {
+            sender.sendMessage(Text.color("&f/dp interact <行为> &7对鲸鱼娘执行互动"));
+            sender.sendMessage(Text.color("&7可用行为：" + availableInteractionNames()));
+            return;
+        }
+        String id = args[1].toLowerCase();
+        var action = core.interactions().action(id);
+        if (action == null) {
+            sender.sendMessage(Text.color("&c未知互动：&f" + id));
+            sender.sendMessage(Text.color("&7可用行为：" + availableInteractionNames()));
+            return;
+        }
+        core.interactions().execute(player, id);
+    }
+
+    private String availableInteractionNames() {
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (var action : core.interactions().actions()) {
+            if (action.enabled()) {
+                names.add(action.id());
+            }
+        }
+        return names.isEmpty() ? "（无可用互动）" : String.join(", ", names);
+    }
+
     private void handleEnd(CommandSender sender) {
         Player player = requirePlayer(sender);
         if (player == null) {
@@ -217,6 +249,7 @@ public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(Text.color("&f/dp follow [on|off] &7切换跟随"));
         sender.sendMessage(Text.color("&f/dp gui &7打开鲸鱼娘主界面"));
         sender.sendMessage(Text.color("&f/dp tp pettoplayer|playertopet &7传送鲸鱼娘 / 传送到鲸鱼娘"));
+        sender.sendMessage(Text.color("&f/dp interact <行为> &7对鲸鱼娘互动（摸头/捏脸/抱抱/背起）"));
         sender.sendMessage(Text.color("&f/dp end &7结束与鲸鱼娘的对话"));
         sender.sendMessage(Text.color("&f/dp hunger &7查看鲸鱼娘的饱食度"));
         sender.sendMessage(Text.color("&f/dp info &7查看版本"));
@@ -233,6 +266,16 @@ public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
             for (String s : SUBCOMMANDS) {
                 if (s.startsWith(prefix)) {
                     out.add(s);
+                }
+            }
+            return out;
+        }
+        if (args.length == 2 && "interact".equalsIgnoreCase(args[0])) {
+            String prefix = args[1].toLowerCase();
+            List<String> out = new ArrayList<>();
+            for (var action : core.interactions().actions()) {
+                if (action.enabled() && action.id().startsWith(prefix)) {
+                    out.add(action.id());
                 }
             }
             return out;

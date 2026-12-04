@@ -220,6 +220,7 @@ py server.py                # 默认 127.0.0.1:8100
 | `/dp tp pettoplayer` | 把鲸鱼娘传送到你身边 |
 | `/dp tp playertopet` | 把自己传送到鲸鱼娘身边 |
 | `/dp execute <事件> <玩家\|all> [-f]` | 直接触发鲸鱼娘事件（`-f` 强制） |
+| `/dp interact <行为>` | 直接对鲸鱼娘执行互动（摸头 / 捏脸 / 抱抱 / 背起） |
 | `/dp end` | 结束与鲸鱼娘的对话 |
 | `/dp hunger` | 查看鲸鱼娘的饱食度 |
 | `/dp info` | 查看版本 |
