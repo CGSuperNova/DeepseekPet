@@ -122,24 +122,27 @@ public final class DialogGui {
         boolean visible = pet != null && pet.isValid();
 
         List<DialogBody> body = new ArrayList<>();
-        // 状态区：分区标题 + 三行状态，层次分明
+        // 状态区：用原版材质图标 + 文本，层次分明（1.21.9+ ItemStack/ItemMeta）
         UUID pid = player.getUniqueId();
         int hunger = core.feeding().hunger(pid);
         int maxHunger = core.feeding().maxHunger();
         Mood mood = core.mood().mood(pid);
         int moodValue = core.mood().value(pid);
         body.add(DialogBody.plainMessage(Component.text("━━━━━━━━━━━━━━━━━━━", NamedTextColor.DARK_GRAY)));
-        body.add(DialogBody.plainMessage(Component.text(
-                lang.tf("gui-main-hunger", "🐋 饱食度：%s", hunger + "/" + maxHunger),
-                NamedTextColor.YELLOW)));
-        body.add(DialogBody.plainMessage(Component.text(
-                lang.tf("gui-main-mood", "💭 心情：%s",
-                        lang.t("mood-" + mood.name(), mood.display()) + "（" + moodValue + "/100）"),
-                NamedTextColor.LIGHT_PURPLE)));
-        body.add(DialogBody.plainMessage(Component.text(
-                lang.tf("gui-main-visible", "👀 显示：%s",
-                        lang.t(visible ? "gui-main-yes" : "gui-main-no", visible ? "是" : "否")),
-                visible ? NamedTextColor.GREEN : NamedTextColor.RED)));
+        // 饱食度：牛排图标
+        body.add(DialogBody.item(icon(Material.COOKED_BEEF,
+                        lang.tf("gui-main-hunger", "饱食度：%s", hunger + "/" + maxHunger)))
+                .build());
+        // 心情：音乐唱片图标（按心情等级着色）
+        body.add(DialogBody.item(icon(Material.MUSIC_DISC_CAT,
+                        lang.tf("gui-main-mood", "心情：%s",
+                                lang.t("mood-" + mood.name(), mood.display()) + "（" + moodValue + "/100）")))
+                .build());
+        // 显示状态：末影珍珠 / 屏障图标
+        body.add(DialogBody.item(icon(visible ? Material.ENDER_EYE : Material.BARRIER,
+                        lang.tf("gui-main-visible", "显示：%s",
+                                lang.t(visible ? "gui-main-yes" : "gui-main-no", visible ? "是" : "否"))))
+                .build());
         body.add(DialogBody.plainMessage(Component.text("━━━━━━━━━━━━━━━━━━━", NamedTextColor.DARK_GRAY)));
         body.add(DialogBody.item(new ItemStack(Material.HEART_OF_THE_SEA)).build());
 
@@ -166,6 +169,17 @@ public final class DialogGui {
                                 lang.t("gui-main-btn-interact-tip", "喂食教程 / 传送"), (view, audience) -> {
                             if (audience instanceof Player p) {
                                 p.showDialog(buildInteract(p));
+                            }
+                        }),
+                        button(lang.t("gui-main-btn-petbag", "查看鲸鱼娘背包"), NamedTextColor.BLUE,
+                                lang.t("gui-main-btn-petbag-tip", "查看 / 存入 / 取出物品（Premium）"), (view, audience) -> {
+                            if (audience instanceof Player p) {
+                                var bag = core.petBag();
+                                if (bag == null || !bag.available()) {
+                                    p.sendMessage(lang.c("cmd-petbag-unavailable", "&e鲸鱼娘背包是 Premium 专有功能"));
+                                    return;
+                                }
+                                bag.openGui(p);
                             }
                         }),
                         button(lang.t("gui-main-btn-apply", "应用显示开关"), NamedTextColor.YELLOW,
@@ -291,8 +305,8 @@ public final class DialogGui {
         return Dialog.create(builder -> builder.empty()
                 .base(DialogBase.builder(Component.text(lang.t("gui-interact-title", "与鲸鱼娘互动"), NamedTextColor.AQUA))
                         .body(List.of(
-                                DialogBody.plainMessage(Component.text(
-                                        lang.t("gui-interact-feed-title", "🍚 喂食教程"), NamedTextColor.GOLD)),
+                                DialogBody.item(icon(Material.BREAD,
+                                        lang.t("gui-interact-feed-title", "喂食教程"))).build(),
                                 DialogBody.plainMessage(Component.text(
                                         lang.t("gui-interact-feed-line1",
                                                 "手持可食用物品右键鲸鱼娘：第一次提示确认，第二次右键（默认 3 秒内）即可喂食。"),
@@ -315,5 +329,16 @@ public final class DialogGui {
                 150,
                 DialogAction.customClick(callback, ClickCallback.Options.builder().uses(1).build())
         );
+    }
+
+    /** 构造带自定义显示名的图标物品（1.21.9+ ItemStack + ItemMeta）。 */
+    private ItemStack icon(Material material, String displayName) {
+        ItemStack stack = new ItemStack(material);
+        stack.editMeta(meta -> {
+            if (displayName != null && !displayName.isBlank()) {
+                meta.displayName(Component.text(displayName, NamedTextColor.WHITE));
+            }
+        });
+        return stack;
     }
 }

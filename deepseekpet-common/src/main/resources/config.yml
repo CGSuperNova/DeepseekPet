@@ -43,6 +43,10 @@ ambient:
   # 条件检查间隔（秒）
   check-interval-seconds: 30
 
+afk:
+  # 玩家无操作多少秒后，鲸鱼娘进入休眠（饥饿值 / 心情值锁定不再减少）
+  seconds: 300
+
 follow:
   # 玩家生成鲸鱼娘时默认是否跟随
   default-enabled: true
@@ -85,18 +89,18 @@ attack:
 mood:
   # 初次登入的心情值（0-100）
   initial: 50
-  # 饥饿值区间 -> 每 interval-seconds 秒增减 amount
+  # 饥饿值区间 -> 每 interval-seconds 秒增减 amount（饥饿值上限为 100）
   rules:
     - hunger-min: 0
-      hunger-max: 5
+      hunger-max: 20
       interval-seconds: 30
       amount: -1
-    - hunger-min: 6
-      hunger-max: 14
+    - hunger-min: 21
+      hunger-max: 60
       interval-seconds: 60
       amount: 0
-    - hunger-min: 15
-      hunger-max: 20
+    - hunger-min: 61
+      hunger-max: 100
       interval-seconds: 30
       amount: 1
   # 五种心情的对话风格（注入 AI system prompt）
@@ -106,6 +110,22 @@ mood:
     NEUTRAL: "平常心，温和自然"
     HAPPY: "轻快活泼，会主动撒娇"
     ECSTATIC: "非常兴奋，话多、语气夸张"
+  # 日常对话（陪玩）时，根据玩家发送内容判定心情增减；提问（答疑）不改心情。
+  # 每条规则按关键词匹配，命中后累加 delta（范围限制在 -3 ~ +5）。
+  # 命中多条时取 delta 绝对值最大者（避免过度累积）。
+  reactions:
+    enabled: true
+    rules:
+      - keywords: ["喜欢你", "爱你", "好棒", "真聪明", "厉害", "可爱", "抱抱", "摸摸头", "亲亲"]
+        delta: 3
+      - keywords: ["谢谢", "辛苦", "真乖", "不错", "好开心", "太好了"]
+        delta: 2
+      - keywords: ["你好", "在吗", "嗨", "晚上好", "早上好", "中午好"]
+        delta: 1
+      - keywords: ["没用", "笨", "傻", "废物", "垃圾", "讨厌你", "滚", "烦"]
+        delta: -3
+      - keywords: ["生气", "失望", "不好", "讨厌", "无聊"]
+        delta: -2
 
 interactions:
   # 摸头 / 捏脸 / 抱抱 / 背起；mood-delta 影响心情，window-seconds 内最多 max-times 次
@@ -152,6 +172,23 @@ chat:
   # 拆分后每条发送间隔（毫秒，模拟打字节奏）
   reply-delay-min-ms: 300
   reply-delay-max-ms: 600
+
+# ============================================================
+# 鲸鱼娘背包（Premium 专有）
+# 每只鲸鱼娘独立背包，9/18/27/36 格四级扩容。
+# 升级条件支持金币（cost）与自定义变量（require-placeholder，PlaceholderAPI 数值 > 0 视为满足）。
+# ============================================================
+petbag:
+  upgrade:
+    level-2:
+      cost: 1000
+      require-placeholder: ""
+    level-3:
+      cost: 5000
+      require-placeholder: ""
+    level-4:
+      cost: 20000
+      require-placeholder: "%player_level%"
 
 messages:
   # 各种提示文本（可自行汉化）

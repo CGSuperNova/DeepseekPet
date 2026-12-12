@@ -71,6 +71,10 @@ public final class MoodService {
         List<Map<?, ?>> rules = core.config().moodRules();
         for (Player player : Bukkit.getOnlinePlayers()) {
             UUID id = player.getUniqueId();
+            // AFK 休眠时锁定心情值
+            if (core.afk().isSleeping(id)) {
+                continue;
+            }
             int hunger = core.feeding().hunger(id);
             for (Map<?, ?> rule : rules) {
                 int min = (int) number(rule.get("hunger-min"), 0);

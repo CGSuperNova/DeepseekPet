@@ -10,7 +10,12 @@ import java.util.Set;
  */
 public final class ReplySanitizer {
 
-    private static final Set<Character> FULL = Set.of('7', 'f', 'b', 'e', 'c', 'd', 'l', 'o', 'k', 'r');
+    // 完整白名单：所有合法 Minecraft 颜色码（0-9, a-f）与格式码（k/l/m/n/o/r）
+    private static final Set<Character> FULL = Set.of(
+            '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
+            'a', 'b', 'c', 'd', 'e', 'f',
+            'k', 'l', 'm', 'n', 'o', 'r');
+    // 答疑模式：更保守的颜色白名单（次要信息/关键提醒/正文 + 加粗）
     private static final Set<Character> QA = Set.of('7', 'e', 'f', 'l', 'r');
 
     private final JavaPlugin plugin;

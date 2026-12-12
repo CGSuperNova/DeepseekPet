@@ -17,6 +17,7 @@ import org.buzizi.deepseekpet.communication.ambient.AmbientLineManager;
 import org.buzizi.deepseekpet.communication.post.ReplyPostProcessor;
 import org.buzizi.deepseekpet.platform.command.DeepseekPetCommand;
 import org.buzizi.deepseekpet.platform.extension.BoardRegistry;
+import org.buzizi.deepseekpet.platform.extension.PetBagBridge;
 import org.buzizi.deepseekpet.context.PlayerContextBuilder;
 import org.buzizi.deepseekpet.platform.config.ConfigManager;
 import org.buzizi.deepseekpet.avatar.PetInstance;
@@ -31,6 +32,8 @@ import org.buzizi.deepseekpet.interaction.listener.PetDamageListener;
 import org.buzizi.deepseekpet.status.StatusContextProvider;
 import org.buzizi.deepseekpet.status.MoodService;
 import org.buzizi.deepseekpet.status.MoodContextProvider;
+import org.buzizi.deepseekpet.status.MoodReactionService;
+import org.buzizi.deepseekpet.status.AfkManager;
 import org.buzizi.deepseekpet.platform.event.EventRegistry;
 import org.buzizi.deepseekpet.interaction.action.InteractionService;
 import org.buzizi.deepseekpet.platform.util.PluginLog;
@@ -64,6 +67,9 @@ public final class DeepseekPetCore {
     private BoardRegistry boards;
     private DialogGui dialogGui;
     private MoodService mood;
+    private MoodReactionService moodReaction;
+    private AfkManager afk;
+    private volatile PetBagBridge petBag;
     private EventRegistry events;
     private InteractionService interactions;
     private PromptService promptService;
@@ -95,6 +101,8 @@ public final class DeepseekPetCore {
         this.boards = new BoardRegistry();
         this.dialogGui = new DialogGui(this);
         this.mood = new MoodService(plugin, this);
+        this.moodReaction = new MoodReactionService(this);
+        this.afk = new AfkManager(plugin, this);
         this.events = new EventRegistry(plugin);
         this.interactions = new InteractionService(this);
         this.promptService = new PromptService(persona, config);
@@ -105,6 +113,7 @@ public final class DeepseekPetCore {
         plugin.getServer().getPluginManager().registerEvents(new PetInteractListener(this), plugin);
         plugin.getServer().getPluginManager().registerEvents(new PetDamageListener(this), plugin);
         plugin.getServer().getPluginManager().registerEvents(new ChatInputListener(this), plugin);
+        plugin.getServer().getPluginManager().registerEvents(afk, plugin);
         if (Bukkit.getPluginManager().isPluginEnabled("Citizens")) {
             plugin.getServer().getPluginManager().registerEvents(new CitizensInteractListener(this), plugin);
         }
@@ -115,6 +124,7 @@ public final class DeepseekPetCore {
         this.ambient.start();
         this.ambient.registerEvents(events);
         this.mood.start();
+        this.afk.start();
         startPetSweeper();
         startFollowTicker();
 
@@ -128,6 +138,9 @@ public final class DeepseekPetCore {
         ambient.shutdown();
         if (mood != null) {
             mood.disable();
+        }
+        if (afk != null) {
+            afk.disable();
         }
         if (feeding != null) {
             feeding.disable();
@@ -246,6 +259,13 @@ public final class DeepseekPetCore {
         if (!feeding.canTalk(player.getUniqueId())) {
             player.sendMessage(Text.color(feeding.refuseLine()));
             log.event(player.getName(), "对话被拒绝", "饥饿值为 0");
+            // 修复：GUI 对话被饥饿拒绝时，必须清除「思考中」状态并刷新/关闭对话框，
+            // 否则界面会一直停留在「思考中」且无法用 Esc 正常关闭。
+            if (gui && dialogGui != null) {
+                dialogGui.clearThinking(player);
+                dialogGui.exitGuiDialog(player);
+                player.closeDialog();
+            }
             return;
         }
         feeding.onDialog(player);
@@ -263,6 +283,11 @@ public final class DeepseekPetCore {
             String playerContext = context.build(player);
             Scene scene = sceneRouter.detect(player, text);
             String system = promptService.buildSystem(scene, playerContext);
+
+            // 心情反应：日常对话（陪玩）时按内容调整心情；提问（答疑）不改。
+            if (moodReaction != null && scene == Scene.PLAY) {
+                moodReaction.react(id, text, false);
+            }
 
             Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
                 ChatResult result = computeReply(text, prior, system);
@@ -382,6 +407,24 @@ public final class DeepseekPetCore {
 
     public MoodService mood() {
         return mood;
+    }
+
+    public MoodReactionService moodReaction() {
+        return moodReaction;
+    }
+
+    public AfkManager afk() {
+        return afk;
+    }
+
+    /** 鲸鱼娘背包桥（Premium 注入；Free 为 null）。 */
+    public PetBagBridge petBag() {
+        return petBag;
+    }
+
+    /** 由 Premium 在注册背包功能时注入实现。 */
+    public void setPetBag(PetBagBridge petBag) {
+        this.petBag = petBag;
     }
 
     public EventRegistry events() {

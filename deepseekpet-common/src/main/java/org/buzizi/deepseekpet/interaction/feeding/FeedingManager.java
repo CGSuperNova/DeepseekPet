@@ -227,13 +227,14 @@ public final class FeedingManager {
         }
         long now = System.currentTimeMillis();
 
-        long naturalMs = settings.naturalIntervalSeconds() * 1000L;
+        long naturalMs = settings.naturalIntervalMs();
         if (now - lastNatural >= naturalMs) {
             lastNatural = now;
             int amount = settings.naturalAmount();
             if (amount > 0) {
                 for (PetInstance pet : core.pets().all()) {
-                    if (pet.isValid()) {
+                    // AFK 休眠时锁定饥饿值，不再自然减少
+                    if (pet.isValid() && !core.afk().isSleeping(pet.owner().getUniqueId())) {
                         adjust(pet.owner().getUniqueId(), -amount);
                     }
                 }

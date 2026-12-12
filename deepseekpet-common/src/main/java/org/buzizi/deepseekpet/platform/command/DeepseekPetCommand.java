@@ -20,7 +20,8 @@ import java.util.List;
 public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS = List.of(
-            "show", "hide", "toggle", "follow", "gui", "tp", "execute", "interact", "end", "hunger", "reload", "info"
+            "show", "hide", "toggle", "follow", "gui", "tp", "execute", "interact", "end", "hunger",
+            "petbag", "reload", "info"
     );
 
     private final DeepseekPetCore core;
@@ -48,6 +49,7 @@ public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
             case "interact" -> handleInteract(sender, args);
             case "end", "exit", "quit" -> handleEnd(sender);
             case "hunger" -> handleHunger(sender);
+            case "petbag" -> handlePetBag(sender, args);
             case "reload" -> handleReload(sender);
             case "info", "version" -> handleInfo(sender);
             default -> sendHelp(sender);
@@ -220,6 +222,35 @@ public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
         player.sendMessage(Text.color(lang.tf("cmd-hunger", "&b鲸鱼娘的饱食度：&f%d/%d", hunger, max)));
     }
 
+    /** /dp petbag [open|info|upgrade] —— 鲸鱼娘背包（仅 premium）。 */
+    private void handlePetBag(CommandSender sender, String[] args) {
+        Player player = requirePlayer(sender);
+        if (player == null) {
+            return;
+        }
+        var bag = core.petBag();
+        if (bag == null || !bag.available()) {
+            player.sendMessage(lang.c("cmd-petbag-unavailable", "&e鲸鱼娘背包是 Premium 专有功能"));
+            return;
+        }
+        String sub = args.length >= 2 ? args[1].toLowerCase() : "open";
+        switch (sub) {
+            case "open", "gui" -> bag.openGui(player);
+            case "upgrade" -> {
+                var result = bag.upgrade(player);
+                player.sendMessage(Text.color(result.message()));
+            }
+            case "info", "size" -> {
+                int level = bag.level(player);
+                int size = bag.size(player);
+                player.sendMessage(Text.color(lang.tf("cmd-petbag-info",
+                        "&b鲸鱼娘背包 &f等级 %d &7（容量 %d 格）", level, size)));
+            }
+            default -> player.sendMessage(lang.c("cmd-petbag-usage",
+                    "&f/dp petbag [open|info|upgrade] &7打开/查看/升级鲸鱼娘背包"));
+        }
+    }
+
     private void handleReload(CommandSender sender) {
         if (!sender.hasPermission("deepseekpet.admin")) {
             sender.sendMessage(lang.c("cmd-no-permission-op", "&c你没有权限执行此操作"));
@@ -257,6 +288,7 @@ public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(lang.c("cmd-help-interact", "&f/dp interact <行为> &7对鲸鱼娘互动（摸头/捏脸/抱抱/背起）"));
         sender.sendMessage(lang.c("cmd-help-end", "&f/dp end &7结束与鲸鱼娘的对话"));
         sender.sendMessage(lang.c("cmd-help-hunger", "&f/dp hunger &7查看鲸鱼娘的饱食度"));
+        sender.sendMessage(lang.c("cmd-help-petbag", "&f/dp petbag [open|info|upgrade] &7鲸鱼娘背包（Premium）"));
         sender.sendMessage(lang.c("cmd-help-info", "&f/dp info &7查看版本"));
         if (sender.hasPermission("deepseekpet.admin")) {
             sender.sendMessage(lang.c("cmd-help-reload", "&f/dp reload &7重载配置"));
@@ -281,6 +313,16 @@ public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
             for (var action : core.interactions().actions()) {
                 if (action.enabled() && action.id().startsWith(prefix)) {
                     out.add(action.id());
+                }
+            }
+            return out;
+        }
+        if (args.length == 2 && "petbag".equalsIgnoreCase(args[0])) {
+            String prefix = args[1].toLowerCase();
+            List<String> out = new ArrayList<>();
+            for (String s : List.of("open", "info", "upgrade")) {
+                if (s.startsWith(prefix)) {
+                    out.add(s);
                 }
             }
             return out;

@@ -8,20 +8,22 @@ enabled: true
 
 hunger:
   # 饥饿值上限
-  max: 20
+  max: 100
   # 新玩家 / 首次生成时的初始饥饿值
-  initial: 20
+  initial: 100
 
   # 自然减少：每 interval-seconds 秒减少 amount 点
   natural:
     amount: 1
+    # 自然消耗速度倍率（1.5 = 原速度的 1.5 倍；实际间隔 = interval-seconds / rate）
+    rate: 1.5
     interval-seconds: 30
 
   # 每次「玩家主动对话」减少的饥饿值（鲸鱼娘自主台词不算）
   dialog-cost: 1
 
-  # 低于该值时鲸鱼娘会自主喊饿
-  hungry-threshold: 6
+  # 低于该值（百分比，0-100）时鲸鱼娘会自主喊饿
+  hungry-threshold: 20
   # 喊饿的最小间隔（秒），避免刷屏
   hungry-interval-seconds: 120
 

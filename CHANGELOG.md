@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- 新增鲸鱼娘背包系统（Premium 专有）：每只鲸鱼娘独立背包（9/18/27/36 格四级扩容），
+  支持 `/dp petbag [open|info|upgrade]` 指令与 GUI 入口，升级条件支持金币 + PlaceholderAPI 自定义变量，
+  鲸鱼娘能感知背包内容（注入 AI 上下文），饥饿值低于 20% 时自动食用背包内恢复值最高的食物（含动作/音效/文本）。
+- 新增 AFK 挂机休眠机制：玩家无操作（默认 300 秒）后鲸鱼娘进入休眠，饥饿值与心情值锁定不再减少，
+  恢复活动自动唤醒。
+- 新增心情反应机制（`MoodReactionService`）：日常对话（陪玩）时根据玩家内容判定心情增减（-3 ~ +5），
+  提问（答疑）不改心情；关键词规则可在 `config.yml` 的 `mood.reactions` 自定义。
 - 新增多语言支持（中 / 英）：新增 `Lang` 语言管理器与 `lang/messages_zh.yml`、`lang/messages_en.yml`，
   `config.yml` 增加 `language` 键（`zh` / `en`），所有面向玩家的 UI / 系统提示统一走语言文件，
   鲸鱼娘的角色台词（persona / ambient / feeding）仍保持中文人设。
@@ -20,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- 饥饿值上限由 20 调整为 100，并新增 `hunger.natural.rate` 倍率（默认 1.5）用于调整自然消耗速度。
+- GUI 图标由 emoji 替换为原版材质（1.21.9+ ItemStack/ItemMeta）：饱食度用牛排、心情用唱片、
+  显示状态用末影之眼/屏障、喂食教程用面包。
 - 优化 GUI（Paper Dialog）：主界面增加分区标题与状态颜色层次（饱食度黄 / 心情紫 / 显示绿红），
   对话页区分鲸鱼娘（青）与玩家（白）消息，全部文案接入多语言。
 - 付费版 `deepseekpet-premium/` 改为私有模块：加入 `.gitignore`，不再推送到公开仓库；

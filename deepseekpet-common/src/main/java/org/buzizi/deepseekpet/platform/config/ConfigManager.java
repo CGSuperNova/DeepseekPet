@@ -192,6 +192,11 @@ public final class ConfigManager {
         return config.getBoolean("ambient.enabled", true);
     }
 
+    /** AFK 休眠阈值（秒）。 */
+    public int afkSeconds() {
+        return Math.max(10, config.getInt("afk.seconds", 300));
+    }
+
     public int ambientFloatSeconds() {
         return config.getInt("ambient.float-seconds", 4);
     }
@@ -242,6 +247,16 @@ public final class ConfigManager {
 
     public String moodStyle(String moodName) {
         return config.getString("mood.styles." + moodName, "");
+    }
+
+    /** 是否启用「日常对话按内容调整心情」机制。 */
+    public boolean moodReactionEnabled() {
+        return config.getBoolean("mood.reactions.enabled", true);
+    }
+
+    /** 心情反应规则列表（每条含 keywords 与 delta）。 */
+    public List<Map<?, ?>> moodReactionRules() {
+        return config.getMapList("mood.reactions.rules");
     }
 
     public org.bukkit.configuration.ConfigurationSection interactionsSection() {

@@ -65,16 +65,32 @@ public final class FeedingConfig {
         return Math.max(0, main.getInt("hunger.natural.amount", 1));
     }
 
+    /** 自然消耗速度倍率（1.5 表示原速度的 1.5 倍，即间隔缩短为 1/1.5）。 */
+    public double naturalRate() {
+        return Math.max(0.1, main.getDouble("hunger.natural.rate", 1.0));
+    }
+
     public int naturalIntervalSeconds() {
         return Math.max(1, main.getInt("hunger.natural.interval-seconds", 30));
+    }
+
+    /** 按倍率折算后的实际自然消耗间隔（毫秒）。 */
+    public long naturalIntervalMs() {
+        return Math.max(1000L, (long) (naturalIntervalSeconds() * 1000L / naturalRate()));
     }
 
     public int dialogCost() {
         return Math.max(0, main.getInt("hunger.dialog-cost", 1));
     }
 
+    /** 喊饿阈值（0-100 的百分比），低于该百分比时鲸鱼娘自主喊饿。 */
+    public int hungryThresholdPercent() {
+        return Math.max(0, Math.min(100, main.getInt("hunger.hungry-threshold", 20)));
+    }
+
+    /** 喊饿阈值对应的绝对饥饿值。 */
     public int hungryThreshold() {
-        return Math.max(0, main.getInt("hunger.hungry-threshold", 6));
+        return Math.max(0, Math.round(maxHunger() * hungryThresholdPercent() / 100.0f));
     }
 
     public int hungryIntervalSeconds() {
