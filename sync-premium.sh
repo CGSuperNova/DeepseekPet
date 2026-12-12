@@ -13,6 +13,9 @@
 #  同步范围：
 #     deepseekpet-common/src/**   -> Deepseek-Premium/deepseekpet-common/src/**
 #     deepseekpet-premium/src/**  -> Deepseek-Premium/deepseekpet-premium/src/**
+#     deepseekpet-common/pom.xml  -> Deepseek-Premium/deepseekpet-common/pom.xml
+#     deepseekpet-premium/pom.xml -> Deepseek-Premium/deepseekpet-premium/pom.xml
+#  注：两个仓库的根 pom.xml 结构不同（公开版含 free 模块），不同步。
 # ============================================================
 
 set -euo pipefail
@@ -24,6 +27,10 @@ SRC_COMMON="deepseekpet-common/src"
 DST_COMMON="Deepseek-Premium/deepseekpet-common/src"
 SRC_PREMIUM="deepseekpet-premium/src"
 DST_PREMIUM="Deepseek-Premium/deepseekpet-premium/src"
+SRC_COMMON_POM="deepseekpet-common/pom.xml"
+DST_COMMON_POM="Deepseek-Premium/deepseekpet-common/pom.xml"
+SRC_PREMIUM_POM="deepseekpet-premium/pom.xml"
+DST_PREMIUM_POM="Deepseek-Premium/deepseekpet-premium/pom.xml"
 
 MODE="${1:-}"
 
@@ -104,8 +111,37 @@ sync_dir() {
   changed=$(( changed + ${#diff_files[@]} ))
 }
 
+# 同步单个文件（用于模块 pom.xml）：$1=源 $2=目标 $3=标签
+sync_file() {
+  local src="$1" dst="$2" label="$3"
+  echo ""
+  echo "---- [$label] 差异文件 ----"
+  if [ ! -f "$src" ]; then
+    echo "  ✗ 源文件不存在：$src" >&2
+    exit 1
+  fi
+
+  if cmp -s "$src" "$dst" 2>/dev/null; then
+    echo "  （无差异）"
+    return
+  fi
+
+  local status="修改"
+  if [ ! -f "$dst" ]; then status="新增"; fi
+  echo "  [$status] $src"
+
+  if [ "$MODE" != "--diff" ]; then
+    mkdir -p "$(dirname "$dst")"
+    cp "$src" "$dst"
+    echo "  ✓ 已同步 1 个文件"
+  fi
+  changed=$(( changed + 1 ))
+}
+
 sync_dir "$SRC_COMMON" "$DST_COMMON" "deepseekpet-common"
 sync_dir "$SRC_PREMIUM" "$DST_PREMIUM" "deepseekpet-premium"
+sync_file "$SRC_COMMON_POM" "$DST_COMMON_POM" "deepseekpet-common/pom.xml"
+sync_file "$SRC_PREMIUM_POM" "$DST_PREMIUM_POM" "deepseekpet-premium/pom.xml"
 
 echo ""
 echo "============================================================"

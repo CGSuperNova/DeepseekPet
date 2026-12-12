@@ -19,6 +19,7 @@ import org.buzizi.deepseekpet.DeepseekPetCore;
 import org.buzizi.deepseekpet.avatar.PetInstance;
 import org.buzizi.deepseekpet.cognition.Message;
 import org.buzizi.deepseekpet.platform.lang.Lang;
+import org.buzizi.deepseekpet.platform.util.Text;
 import org.buzizi.deepseekpet.status.Mood;
 
 import java.util.ArrayList;
@@ -32,6 +33,9 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>三个页面：主界面（状态 / 显示开关 / 对话 / 互动）、对话界面（消息列表 + 文本输入 + 发送）、
  * 互动界面（喂食教程 + 传送按钮）。全部使用 Dialog 的原生布局、输入控件与动作按钮。</p>
+ *
+ * <p>所有文案统一通过 {@link #guiText(String, NamedTextColor)} 走 {@link Text#color(String)}，
+ * 与聊天栏共用同一套 {@code &} / {@code §} 颜色码解析逻辑。</p>
  */
 public final class DialogGui {
 
@@ -122,36 +126,36 @@ public final class DialogGui {
         boolean visible = pet != null && pet.isValid();
 
         List<DialogBody> body = new ArrayList<>();
-        // 状态区：用原版材质图标 + 文本，层次分明（1.21.9+ ItemStack/ItemMeta）
         UUID pid = player.getUniqueId();
         int hunger = core.feeding().hunger(pid);
         int maxHunger = core.feeding().maxHunger();
         Mood mood = core.mood().mood(pid);
         int moodValue = core.mood().value(pid);
-        body.add(DialogBody.plainMessage(Component.text("━━━━━━━━━━━━━━━━━━━", NamedTextColor.DARK_GRAY)));
-        // 饱食度：牛排图标
-        body.add(DialogBody.item(icon(Material.COOKED_BEEF,
-                        lang.tf("gui-main-hunger", "饱食度：%s", hunger + "/" + maxHunger)))
-                .build());
-        // 心情：音乐唱片图标（按心情等级着色）
-        body.add(DialogBody.item(icon(Material.MUSIC_DISC_CAT,
-                        lang.tf("gui-main-mood", "心情：%s",
-                                lang.t("mood-" + mood.name(), mood.display()) + "（" + moodValue + "/100）")))
-                .build());
-        // 显示状态：末影珍珠 / 屏障图标
-        body.add(DialogBody.item(icon(visible ? Material.ENDER_EYE : Material.BARRIER,
-                        lang.tf("gui-main-visible", "显示：%s",
-                                lang.t(visible ? "gui-main-yes" : "gui-main-no", visible ? "是" : "否"))))
-                .build());
-        body.add(DialogBody.plainMessage(Component.text("━━━━━━━━━━━━━━━━━━━", NamedTextColor.DARK_GRAY)));
-        body.add(DialogBody.item(new ItemStack(Material.HEART_OF_THE_SEA)).build());
+
+        // 状态区改为独立文本行直接展示（不再依赖图标悬停）
+        body.add(DialogBody.plainMessage(
+                guiText("━━━━━━━━━━━━━━━━━━━", NamedTextColor.DARK_GRAY)));
+        body.add(DialogBody.plainMessage(guiText(
+                lang.tf("gui-main-hunger", "&e饱食度：&f%s", hunger + "/" + maxHunger),
+                NamedTextColor.YELLOW)));
+        body.add(DialogBody.plainMessage(guiText(
+                lang.tf("gui-main-mood", "&d心情：&f%s",
+                        lang.t("mood-" + mood.name(), mood.display()) + "（" + moodValue + "/100）"),
+                NamedTextColor.LIGHT_PURPLE)));
+        body.add(DialogBody.plainMessage(guiText(
+                lang.tf("gui-main-visible", "&a显示：&f%s",
+                        lang.t(visible ? "gui-main-yes" : "gui-main-no", visible ? "是" : "否")),
+                NamedTextColor.GREEN)));
+        body.add(DialogBody.plainMessage(
+                guiText("━━━━━━━━━━━━━━━━━━━", NamedTextColor.DARK_GRAY)));
 
         return Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(Component.text(lang.t("gui-main-title", "鲸鱼娘 · 主界面"), NamedTextColor.AQUA))
+                .base(DialogBase.builder(
+                        guiText(lang.t("gui-main-title", "鲸鱼娘 · 主界面"), NamedTextColor.AQUA))
                         .body(body)
                         .inputs(List.of(
                                 DialogInput.bool("show",
-                                        Component.text(lang.t("gui-main-input-show", "显示鲸鱼娘")),
+                                        guiText(lang.t("gui-main-input-show", "显示鲸鱼娘"), NamedTextColor.WHITE),
                                         visible,
                                         lang.t("gui-main-show", "显示"),
                                         lang.t("gui-main-hide", "隐藏"))
@@ -210,19 +214,20 @@ public final class DialogGui {
         List<DialogBody> body = new ArrayList<>();
         // 状态行：思考中（黄色，带计时）/ 空闲（绿色）
         if (isThinking(player)) {
-            body.add(DialogBody.plainMessage(Component.text(
+            body.add(DialogBody.plainMessage(guiText(
                     lang.tf("gui-chat-thinking", "状态：思考中（已思考 %d 秒）", thinkingSeconds(player)),
                     NamedTextColor.YELLOW)));
         } else {
-            body.add(DialogBody.plainMessage(Component.text(
+            body.add(DialogBody.plainMessage(guiText(
                     lang.t("gui-chat-idle", "状态：空闲中"), NamedTextColor.GREEN)));
         }
-        body.add(DialogBody.plainMessage(Component.text("━━━━━━━━━━━━━━━━━━━", NamedTextColor.DARK_GRAY)));
+        body.add(DialogBody.plainMessage(
+                guiText("━━━━━━━━━━━━━━━━━━━", NamedTextColor.DARK_GRAY)));
 
         List<Message> history = core.memory().getHistory(player.getUniqueId());
         int from = Math.max(0, history.size() - 6);
         if (from >= history.size()) {
-            body.add(DialogBody.plainMessage(Component.text(
+            body.add(DialogBody.plainMessage(guiText(
                     lang.t("gui-chat-empty", "还没有对话，试着说点什么吧～"), NamedTextColor.GRAY)));
         }
         for (int i = from; i < history.size(); i++) {
@@ -232,15 +237,18 @@ public final class DialogGui {
                     ? lang.t("gui-chat-whale", "鲸鱼娘：")
                     : lang.t("gui-chat-you", "你：");
             NamedTextColor color = assistant ? NamedTextColor.AQUA : NamedTextColor.WHITE;
-            body.add(DialogBody.plainMessage(Component.text(who + m.getContent(), color)));
+            // 与聊天栏共用 Text.color 解析 &/§ 颜色码，避免对话框显示字面量 &7
+            Component line = guiText(who, color).append(Text.color(m.getContent()));
+            body.add(DialogBody.plainMessage(line));
         }
 
         return Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(Component.text(lang.t("gui-chat-title", "与鲸鱼娘对话"), NamedTextColor.AQUA))
+                .base(DialogBase.builder(
+                        guiText(lang.t("gui-chat-title", "与鲸鱼娘对话"), NamedTextColor.AQUA))
                         .body(body)
                         .inputs(List.of(
                                 DialogInput.text("message", 300,
-                                        Component.text(lang.t("gui-chat-input", "要发送的消息")),
+                                        guiText(lang.t("gui-chat-input", "要发送的消息"), NamedTextColor.WHITE),
                                         true, "", 256, null)
                         ))
                         .canCloseWithEscape(true)
@@ -303,15 +311,16 @@ public final class DialogGui {
         }));
 
         return Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(Component.text(lang.t("gui-interact-title", "与鲸鱼娘互动"), NamedTextColor.AQUA))
+                .base(DialogBase.builder(
+                        guiText(lang.t("gui-interact-title", "与鲸鱼娘互动"), NamedTextColor.AQUA))
                         .body(List.of(
                                 DialogBody.item(icon(Material.BREAD,
                                         lang.t("gui-interact-feed-title", "喂食教程"))).build(),
-                                DialogBody.plainMessage(Component.text(
+                                DialogBody.plainMessage(guiText(
                                         lang.t("gui-interact-feed-line1",
                                                 "手持可食用物品右键鲸鱼娘：第一次提示确认，第二次右键（默认 3 秒内）即可喂食。"),
                                         NamedTextColor.GRAY)),
-                                DialogBody.plainMessage(Component.text(
+                                DialogBody.plainMessage(guiText(
                                         lang.t("gui-interact-feed-line2",
                                                 "不同食物恢复的饱食度不同（金苹果恢复更多），饱食度归零后鲸鱼娘会拒绝对话。"),
                                         NamedTextColor.GRAY))
@@ -324,11 +333,19 @@ public final class DialogGui {
     // ------------------------------------------------------------ 工具
     private ActionButton button(String label, NamedTextColor color, String tooltip, DialogActionCallback callback) {
         return ActionButton.create(
-                Component.text(label, color),
-                Component.text(tooltip, NamedTextColor.GRAY),
+                guiText(label, color),
+                guiText(tooltip, NamedTextColor.GRAY),
                 150,
                 DialogAction.customClick(callback, ClickCallback.Options.builder().uses(1).build())
         );
+    }
+
+    /**
+     * 把含 {@code &} / {@code §} 的文案转成组件，并给未显式着色的部分套上兜底色。
+     * 聊天栏与对话框共用 {@link Text#color(String)}，不再出现字面量 {@code &7}。
+     */
+    private Component guiText(String raw, NamedTextColor fallback) {
+        return Component.empty().color(fallback).append(Text.color(raw));
     }
 
     /** 构造带自定义显示名的图标物品（1.21.9+ ItemStack + ItemMeta）。 */
@@ -336,7 +353,7 @@ public final class DialogGui {
         ItemStack stack = new ItemStack(material);
         stack.editMeta(meta -> {
             if (displayName != null && !displayName.isBlank()) {
-                meta.displayName(Component.text(displayName, NamedTextColor.WHITE));
+                meta.displayName(guiText(displayName, NamedTextColor.WHITE));
             }
         });
         return stack;

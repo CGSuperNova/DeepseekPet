@@ -82,9 +82,9 @@ mood-ECSTATIC: "兴高采烈"
 
 # ---- GUI ----
 gui-main-title: "鲸鱼娘 · 主界面"
-gui-main-hunger: "饱食度：%s"
-gui-main-mood: "心情：%s"
-gui-main-visible: "显示：%s"
+gui-main-hunger: "&e饱食度：&f%s"
+gui-main-mood: "&d心情：&f%s"
+gui-main-visible: "&a显示：&f%s"
 gui-main-yes: "是"
 gui-main-no: "否"
 gui-main-input-show: "显示鲸鱼娘"
