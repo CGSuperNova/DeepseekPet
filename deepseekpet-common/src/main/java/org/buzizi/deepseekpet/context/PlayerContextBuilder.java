@@ -63,8 +63,10 @@ public final class PlayerContextBuilder {
                 if (line != null && !line.isBlank()) {
                     sb.append(line).append('\n');
                 }
-            } catch (Throwable ignored) {
-                // 单个读取器失败不影响其它
+            } catch (Throwable t) {
+                // 单个读取器失败不影响其它，但记录日志便于排查
+                org.bukkit.Bukkit.getLogger().warning(
+                        "[context] 读取器 " + provider.id() + " 失败：" + t.getMessage());
             }
         }
         String value = sb.toString().strip();
@@ -74,6 +76,11 @@ public final class PlayerContextBuilder {
 
     public List<PlayerContextProvider> providers() {
         return List.copyOf(providers);
+    }
+
+    /** 玩家下线时清理其缓存，避免缓存随历史玩家数增长。 */
+    public void clearPlayer(UUID playerId) {
+        cache.remove(playerId);
     }
 
     private record CacheEntry(long ts, String value) {

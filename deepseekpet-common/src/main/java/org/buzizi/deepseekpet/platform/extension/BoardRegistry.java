@@ -43,7 +43,10 @@ public final class BoardRegistry {
             for (BoardExtension extension : list) {
                 try {
                     extension.onDisable(core);
-                } catch (Throwable ignored) {
+                } catch (Throwable t) {
+                    if (core.log() != null) {
+                        core.log().error("[board:" + extension.board() + "] 扩展关闭失败：" + extension.name(), t);
+                    }
                 }
             }
         }

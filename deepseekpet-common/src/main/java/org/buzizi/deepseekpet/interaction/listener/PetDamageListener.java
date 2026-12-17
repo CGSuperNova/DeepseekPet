@@ -64,4 +64,9 @@ public final class PetDamageListener implements Listener {
         }
         core.log().event(attacker.getName(), "攻击鲸鱼娘", pet.owner().getName());
     }
+
+    /** 玩家下线时清理其反馈冷却记录，避免 Map 无限增长。 */
+    public void clearPlayer(UUID playerId) {
+        lastReact.remove(playerId);
+    }
 }

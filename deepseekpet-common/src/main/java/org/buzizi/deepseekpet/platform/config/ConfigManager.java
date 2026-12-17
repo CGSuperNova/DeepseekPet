@@ -102,9 +102,8 @@ public final class ConfigManager {
         return config;
     }
 
-    /** 语言代码（zh / en），见 lang/messages_*.yml。 */
     public String language() {
-        return config.getString("language", "zh");
+        return config.getString(ConfigKeys.LANGUAGE, "zh");
     }
 
     /** 读取一个字符串配置（供 Lang 回退使用）。 */
@@ -130,170 +129,170 @@ public final class ConfigManager {
 
     // ---------------------------------------------------------------- pet
     public boolean autoSpawnOnJoin() {
-        return config.getBoolean("pet.auto-spawn-on-join", true);
+        return config.getBoolean(ConfigKeys.PET_AUTO_SPAWN, true);
     }
 
     public String entityId() {
-        return config.getString("pet.entity-id", "whalechan:whalechan");
+        return config.getString(ConfigKeys.PET_ENTITY_ID, "whalechan:whalechan");
     }
 
     public String nameFormat() {
-        return config.getString("pet.name-format", "玩家 %player% 的鲸鱼娘");
+        return config.getString(ConfigKeys.PET_NAME_FORMAT, "玩家 %player% 的鲸鱼娘");
     }
 
     public boolean showNameTag() {
-        return config.getBoolean("pet.show-name-tag", true);
+        return config.getBoolean(ConfigKeys.PET_SHOW_NAME_TAG, true);
     }
 
     // ---------------------------------------------------------------- ai
     public String ragUrl() {
-        String url = config.getString("ai.rag-url", "http://127.0.0.1:8100");
+        String url = config.getString(ConfigKeys.AI_RAG_URL, "http://127.0.0.1:8100");
         return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
     }
 
     public String ragApiKey() {
-        return config.getString("ai.rag-api-key", "");
+        return config.getString(ConfigKeys.AI_RAG_API_KEY, "");
     }
 
     public int timeoutSeconds() {
-        return config.getInt("ai.timeout-seconds", 120);
+        return config.getInt(ConfigKeys.AI_TIMEOUT, 120);
     }
 
     public boolean fallbackToLlm() {
-        return config.getBoolean("ai.fallback-to-llm", true);
+        return config.getBoolean(ConfigKeys.AI_FALLBACK_TO_LLM, true);
     }
 
     public String llmBaseUrl() {
-        return config.getString("ai.llm.base-url", "https://api.deepseek.com");
+        return config.getString(ConfigKeys.AI_LLM_BASE_URL, "https://api.deepseek.com");
     }
 
     public String llmApiKey() {
-        return config.getString("ai.llm.api-key", "");
+        return config.getString(ConfigKeys.AI_LLM_API_KEY, "");
     }
 
     public String llmModel() {
-        return config.getString("ai.llm.model", "deepseek-chat");
+        return config.getString(ConfigKeys.AI_LLM_MODEL, "deepseek-chat");
     }
 
     public double llmTemperature() {
-        return config.getDouble("ai.llm.temperature", 0.7);
+        return config.getDouble(ConfigKeys.AI_LLM_TEMPERATURE, 0.7);
     }
 
     public int llmMaxTokens() {
-        return config.getInt("ai.llm.max-tokens", 2048);
+        return config.getInt(ConfigKeys.AI_LLM_MAX_TOKENS, 2048);
     }
 
     public int memoryMaxTurns() {
-        return config.getInt("ai.memory-max-turns", 20);
+        return config.getInt(ConfigKeys.AI_MEMORY_MAX_TURNS, 20);
     }
 
     // ---------------------------------------------------------------- ambient
     public boolean ambientEnabled() {
-        return config.getBoolean("ambient.enabled", true);
+        return config.getBoolean(ConfigKeys.AMBIENT_ENABLED, true);
     }
 
     /** AFK 休眠阈值（秒）。 */
     public int afkSeconds() {
-        return Math.max(10, config.getInt("afk.seconds", 300));
+        return Math.max(10, config.getInt(ConfigKeys.AFK_SECONDS, 300));
     }
 
     public int ambientFloatSeconds() {
-        return config.getInt("ambient.float-seconds", 4);
+        return config.getInt(ConfigKeys.AMBIENT_FLOAT_SECONDS, 4);
     }
 
     public int ambientCheckIntervalSeconds() {
-        return config.getInt("ambient.check-interval-seconds", 30);
+        return config.getInt(ConfigKeys.AMBIENT_CHECK_INTERVAL, 30);
     }
 
     // ---------------------------------------------------------------- follow / fallback / info
     public boolean followDefaultEnabled() {
-        return config.getBoolean("follow.default-enabled", true);
+        return config.getBoolean(ConfigKeys.FOLLOW_DEFAULT, true);
     }
 
     public double armorStandFollowDistance() {
-        return config.getDouble("fallback.armorstand.follow-distance", 10);
+        return config.getDouble(ConfigKeys.FALLBACK_AS_FOLLOW_DIST, 10);
     }
 
     public double armorStandTpDistance() {
-        return config.getDouble("fallback.armorstand.tp-distance", 2);
+        return config.getDouble(ConfigKeys.FALLBACK_AS_TP_DIST, 2);
     }
 
     /** 盔甲架头颅的 base64 皮肤（textures 属性值）；留空则用默认头颅。 */
     public String armorStandHeadTexture() {
-        return config.getString("fallback.armorstand.head-texture", "");
+        return config.getString(ConfigKeys.FALLBACK_AS_HEAD, "");
     }
 
     // ---------------------------------------------------------------- attack
     public boolean attackEnabled() {
-        return config.getBoolean("attack.enabled", true);
+        return config.getBoolean(ConfigKeys.ATTACK_ENABLED, true);
     }
 
     public int attackCooldownSeconds() {
-        return config.getInt("attack.cooldown-seconds", 3);
+        return config.getInt(ConfigKeys.ATTACK_COOLDOWN, 3);
     }
 
     public List<String> attackLines() {
-        return stringList(config, "attack.lines");
+        return stringList(config, ConfigKeys.ATTACK_LINES);
     }
 
     // ---------------------------------------------------------------- mood / interactions
     public int moodInitial() {
-        return config.getInt("mood.initial", 50);
+        return config.getInt(ConfigKeys.MOOD_INITIAL, 50);
     }
 
     public List<Map<?, ?>> moodRules() {
-        return config.getMapList("mood.rules");
+        return config.getMapList(ConfigKeys.MOOD_RULES);
     }
 
     public String moodStyle(String moodName) {
-        return config.getString("mood.styles." + moodName, "");
+        return config.getString(ConfigKeys.MOOD_STYLES + "." + moodName, "");
     }
 
     /** 是否启用「日常对话按内容调整心情」机制。 */
     public boolean moodReactionEnabled() {
-        return config.getBoolean("mood.reactions.enabled", true);
+        return config.getBoolean(ConfigKeys.MOOD_REACTIONS_ENABLED, true);
     }
 
     /** 心情反应规则列表（每条含 keywords 与 delta）。 */
     public List<Map<?, ?>> moodReactionRules() {
-        return config.getMapList("mood.reactions.rules");
+        return config.getMapList(ConfigKeys.MOOD_REACTIONS_RULES);
     }
 
     public org.bukkit.configuration.ConfigurationSection interactionsSection() {
-        return config.getConfigurationSection("interactions");
+        return config.getConfigurationSection(ConfigKeys.INTERACTIONS);
     }
 
     // ---------------------------------------------------------------- chat (post-processing)
     public int maxMessageLength() {
-        return config.getInt("chat.max-message-length", 100);
+        return config.getInt(ConfigKeys.CHAT_MAX_LENGTH, 100);
     }
 
     public int replyDelayMinMs() {
-        return config.getInt("chat.reply-delay-min-ms", 300);
+        return config.getInt(ConfigKeys.CHAT_REPLY_DELAY_MIN, 300);
     }
 
     public int replyDelayMaxMs() {
-        return config.getInt("chat.reply-delay-max-ms", 600);
+        return config.getInt(ConfigKeys.CHAT_REPLY_DELAY_MAX, 600);
     }
 
     public boolean infoEnabled() {
-        return config.getBoolean("info.enabled", true);
+        return config.getBoolean(ConfigKeys.INFO_ENABLED, true);
     }
 
     public boolean infoVault() {
-        return config.getBoolean("info.vault", true);
+        return config.getBoolean(ConfigKeys.INFO_VAULT, true);
     }
 
     public boolean infoInventory() {
-        return config.getBoolean("info.inventory", true);
+        return config.getBoolean(ConfigKeys.INFO_INVENTORY, true);
     }
 
     public int infoCacheSeconds() {
-        return config.getInt("info.cache-seconds", 3);
+        return config.getInt(ConfigKeys.INFO_CACHE_SECONDS, 3);
     }
 
     public String infoCustomPlaceholders() {
-        return config.getString("info.custom-placeholders", "");
+        return config.getString(ConfigKeys.INFO_CUSTOM_PLACEHOLDERS, "");
     }
 
     // ---------------------------------------------------------------- messages

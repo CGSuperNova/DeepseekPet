@@ -2,6 +2,7 @@ package org.buzizi.deepseekpet.cognition;
 
 import org.bukkit.configuration.ConfigurationSection;
 import org.buzizi.deepseekpet.communication.persona.Persona;
+import org.buzizi.deepseekpet.platform.config.ConfigKeys;
 import org.buzizi.deepseekpet.platform.config.ConfigManager;
 
 import java.util.ArrayList;
@@ -23,7 +24,7 @@ public final class PromptService {
     private final List<String> qaKeywords = new ArrayList<>();
 
     public PromptService(Persona persona, ConfigManager config) {
-        ConfigurationSection layers = config.persona().getConfigurationSection("layers");
+        ConfigurationSection layers = config.persona().getConfigurationSection(ConfigKeys.LAYERS);
         String catches = String.join("；", persona.catchphrases());
         this.l1 = get(layers, "L1.text").replace("{catchphrases}", catches);
         this.l2 = get(layers, "L2.text");
@@ -32,7 +33,7 @@ public final class PromptService {
         this.l2SituationalExtra = get(layers, "L4.L2-situational-extra");
         this.l3Qa = get(layers, "L4.L3-qa");
         this.l3Situational = get(layers, "L4.L3-situational");
-        qaKeywords.addAll(config.persona().getStringList("layers.L4.qa-keywords"));
+        qaKeywords.addAll(config.persona().getStringList(ConfigKeys.LAYERS + ".L4.qa-keywords"));
     }
 
     /** 按场景 + 玩家上下文拼接完整 system prompt。 */

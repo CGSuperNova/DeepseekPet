@@ -39,11 +39,10 @@ import org.buzizi.deepseekpet.interaction.action.InteractionService;
 import org.buzizi.deepseekpet.platform.util.PluginLog;
 import org.buzizi.deepseekpet.platform.util.Text;
 import org.buzizi.deepseekpet.platform.lang.Lang;
+import org.buzizi.deepseekpet.platform.session.DialogSessionManager;
 
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -75,9 +74,10 @@ public final class DeepseekPetCore {
     private PromptService promptService;
     private SceneRouter sceneRouter;
     private ReplyPostProcessor postProcessor;
-
-    /** 处于「对话模式」的玩家（其聊天内容会发给鲸鱼娘）。 */
-    private final Set<UUID> dialogSessions = ConcurrentHashMap.newKeySet();
+    /** 聊天栏对话会话管理（单一职责，见 DialogSessionManager）。 */
+    private final DialogSessionManager dialogSessions = new DialogSessionManager();
+    /** 伤害监听（保留引用以便玩家下线时清理其 per-player 冷却记录）。 */
+    private PetDamageListener damageListener;
 
     public DeepseekPetCore(JavaPlugin plugin, boolean premium) {
         this.plugin = plugin;
@@ -111,7 +111,8 @@ public final class DeepseekPetCore {
 
         plugin.getServer().getPluginManager().registerEvents(new JoinQuitListener(this), plugin);
         plugin.getServer().getPluginManager().registerEvents(new PetInteractListener(this), plugin);
-        plugin.getServer().getPluginManager().registerEvents(new PetDamageListener(this), plugin);
+        this.damageListener = new PetDamageListener(this);
+        plugin.getServer().getPluginManager().registerEvents(damageListener, plugin);
         plugin.getServer().getPluginManager().registerEvents(new ChatInputListener(this), plugin);
         plugin.getServer().getPluginManager().registerEvents(afk, plugin);
         if (Bukkit.getPluginManager().isPluginEnabled("Citizens")) {
@@ -200,6 +201,29 @@ public final class DeepseekPetCore {
         dialogSessions.remove(playerId);
     }
 
+    /**
+     * 玩家下线时的统一清理入口：清理所有按玩家持有的临时状态，
+     * 避免互动次数历史 / 上下文缓存 / RAG 熔断 / 伤害冷却等 Map 无限增长。
+     */
+    public void onPlayerQuit(UUID playerId) {
+        dialogSessions.remove(playerId);
+        if (interactions != null) {
+            interactions.clearPlayer(playerId);
+        }
+        if (context != null) {
+            context.clearPlayer(playerId);
+        }
+        if (chat != null) {
+            chat.clearPlayer(playerId);
+        }
+        if (damageListener != null) {
+            damageListener.clearPlayer(playerId);
+        }
+        if (dialogGui != null) {
+            dialogGui.exitGuiDialogById(playerId);
+        }
+    }
+
     public void openInteractionGui(Player player) {
         dialogGui.openMain(player);
     }
@@ -278,31 +302,37 @@ public final class DeepseekPetCore {
         }
         log.event(player.getName(), "发送对话", truncate(text));
 
-        // 主线程构建玩家信息 + 场景路由 + 分层提示词
-        Bukkit.getScheduler().runTask(plugin, () -> {
-            String playerContext = context.build(player);
-            Scene scene = sceneRouter.detect(player, text);
-            String system = promptService.buildSystem(scene, playerContext);
+        // 编排：主线程准备上下文 → 异步计算 → 主线程回发（见三个私有方法）
+        Bukkit.getScheduler().runTask(plugin, () -> prepareAndCompute(player, id, text, prior));
+    }
 
-            // 心情反应：日常对话（陪玩）时按内容调整心情；提问（答疑）不改。
-            if (moodReaction != null && scene == Scene.PLAY) {
-                moodReaction.react(id, text, false);
-            }
+    /** 主线程：构建玩家信息 + 场景路由 + 分层提示词，然后调度异步计算。 */
+    private void prepareAndCompute(Player player, UUID id, String text, List<Message> prior) {
+        String playerContext = context.build(player);
+        Scene scene = sceneRouter.detect(player, text);
+        String system = promptService.buildSystem(scene, playerContext);
 
-            Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-                ChatResult result = computeReply(text, prior, system);
-                memory.append(id, "assistant", result.answer());
-                log.event(player.getName(), "收到回复", truncate(result.answer()));
+        // 心情反应：日常对话（陪玩）时按内容调整心情；提问（答疑）不改。
+        if (moodReaction != null && scene == Scene.PLAY) {
+            moodReaction.react(id, text, false);
+        }
 
-                Bukkit.getScheduler().runTask(plugin, () -> sendWhaleReply(player, result.answer(), scene));
-            });
-        });
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> computeAndReply(player, id, text, prior, system, scene));
+    }
+
+    /** 异步线程：阻塞调用 AI，写入回复记忆，再切回主线程回发。 */
+    private void computeAndReply(Player player, UUID id, String text, List<Message> prior, String system, Scene scene) {
+        ChatResult result = computeReply(id, text, prior, system);
+        memory.append(id, "assistant", result.answer());
+        log.event(player.getName(), "收到回复", truncate(result.answer()));
+
+        Bukkit.getScheduler().runTask(plugin, () -> sendWhaleReply(player, result.answer(), scene));
     }
 
     /** 阻塞调用 AI 并兜底错误信息（仅在异步线程调用）。 */
-    private ChatResult computeReply(String text, List<Message> prior, String system) {
+    private ChatResult computeReply(UUID id, String text, List<Message> prior, String system) {
         try {
-            return chat.ask(text, prior, system);
+            return chat.ask(id, text, prior, system);
         } catch (Exception e) {
             log.error("AI 调用失败", e);
             String err = lang.t("ai-error", "&c鲸鱼娘暂时开小差啦：%error%")

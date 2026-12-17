@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -145,5 +146,11 @@ public final class InteractionService {
     /** 互动的显示名：优先语言文件，缺失回退到配置里的 name。 */
     private String displayName(InteractionAction action) {
         return lang.t("interact-name-" + action.id(), action.name());
+    }
+
+    /** 玩家下线时清理其互动次数历史，避免 {@code history} 无限增长。 */
+    public void clearPlayer(UUID playerId) {
+        String prefix = playerId + ":";
+        history.keySet().removeIf(key -> key.startsWith(prefix));
     }
 }

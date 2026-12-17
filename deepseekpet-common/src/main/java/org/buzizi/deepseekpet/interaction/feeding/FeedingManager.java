@@ -195,8 +195,9 @@ public final class FeedingManager {
         for (FoodConsumeHandler handler : handlers) {
             try {
                 handler.onConsume(player, pet, material.name(), restored, next);
-            } catch (Throwable ignored) {
-                // premium 扩展失败不影响基础喂食
+            } catch (Throwable t) {
+                // premium 扩展失败不影响基础喂食，但记录日志便于排查
+                plugin.getLogger().warning("[feeding] 喂食扩展处理器失败：" + t.getMessage());
             }
         }
     }
@@ -210,9 +211,18 @@ public final class FeedingManager {
         if (held == null || held.getType().isAir()) {
             return;
         }
-        ItemStack copy = held.clone();
         int amount = held.getAmount();
-        copy.setAmount(amount <= 1 ? 0 : amount - 1);
+        if (amount <= 1) {
+            // 只剩一个：清空该槽，避免 setAmount(0) 产生数量为 0 的「幽灵物品」
+            if (offHand) {
+                inventory.setItemInOffHand(null);
+            } else {
+                inventory.setItemInMainHand(null);
+            }
+            return;
+        }
+        ItemStack copy = held.clone();
+        copy.setAmount(amount - 1);
         if (offHand) {
             inventory.setItemInOffHand(copy);
         } else {

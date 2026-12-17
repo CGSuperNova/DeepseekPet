@@ -116,6 +116,16 @@ public final class DialogGui {
         guiDialog.remove(player.getUniqueId());
     }
 
+    /** 玩家下线时清理其 GUI 对话状态与思考计时（按 UUID）。 */
+    public void exitGuiDialogById(UUID playerId) {
+        guiDialog.remove(playerId);
+        thinkingSince.remove(playerId);
+        Integer taskId = thinkingTasks.remove(playerId);
+        if (taskId != null) {
+            Bukkit.getScheduler().cancelTask(taskId);
+        }
+    }
+
     // ------------------------------------------------------------ 主页面
     public void openMain(Player player) {
         player.showDialog(buildMain(player));

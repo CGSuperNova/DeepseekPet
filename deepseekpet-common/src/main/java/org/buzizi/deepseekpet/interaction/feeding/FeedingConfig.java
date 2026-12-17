@@ -3,6 +3,7 @@ package org.buzizi.deepseekpet.interaction.feeding;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.buzizi.deepseekpet.platform.config.ConfigKeys;
 
 import java.util.HashMap;
 import java.util.List;
@@ -49,29 +50,29 @@ public final class FeedingConfig {
 
     // ---------------------------------------------------------------- 总开关
     public boolean enabled() {
-        return main.getBoolean("enabled", true);
+        return main.getBoolean(ConfigKeys.FEED_ENABLED, true);
     }
 
     // ---------------------------------------------------------------- 饥饿值
     public int maxHunger() {
-        return Math.max(1, main.getInt("hunger.max", 20));
+        return Math.max(1, main.getInt(ConfigKeys.FEED_MAX, 20));
     }
 
     public int initialHunger() {
-        return Math.min(maxHunger(), Math.max(0, main.getInt("hunger.initial", maxHunger())));
+        return Math.min(maxHunger(), Math.max(0, main.getInt(ConfigKeys.FEED_INITIAL, maxHunger())));
     }
 
     public int naturalAmount() {
-        return Math.max(0, main.getInt("hunger.natural.amount", 1));
+        return Math.max(0, main.getInt(ConfigKeys.FEED_NATURAL_AMOUNT, 1));
     }
 
     /** 自然消耗速度倍率（1.5 表示原速度的 1.5 倍，即间隔缩短为 1/1.5）。 */
     public double naturalRate() {
-        return Math.max(0.1, main.getDouble("hunger.natural.rate", 1.0));
+        return Math.max(0.1, main.getDouble(ConfigKeys.FEED_NATURAL_RATE, 1.0));
     }
 
     public int naturalIntervalSeconds() {
-        return Math.max(1, main.getInt("hunger.natural.interval-seconds", 30));
+        return Math.max(1, main.getInt(ConfigKeys.FEED_NATURAL_INTERVAL, 30));
     }
 
     /** 按倍率折算后的实际自然消耗间隔（毫秒）。 */
@@ -80,12 +81,12 @@ public final class FeedingConfig {
     }
 
     public int dialogCost() {
-        return Math.max(0, main.getInt("hunger.dialog-cost", 1));
+        return Math.max(0, main.getInt(ConfigKeys.FEED_DIALOG_COST, 1));
     }
 
     /** 喊饿阈值（0-100 的百分比），低于该百分比时鲸鱼娘自主喊饿。 */
     public int hungryThresholdPercent() {
-        return Math.max(0, Math.min(100, main.getInt("hunger.hungry-threshold", 20)));
+        return Math.max(0, Math.min(100, main.getInt(ConfigKeys.FEED_HUNGRY_THRESHOLD, 20)));
     }
 
     /** 喊饿阈值对应的绝对饥饿值。 */
@@ -94,41 +95,41 @@ public final class FeedingConfig {
     }
 
     public int hungryIntervalSeconds() {
-        return Math.max(5, main.getInt("hunger.hungry-interval-seconds", 120));
+        return Math.max(5, main.getInt(ConfigKeys.FEED_HUNGRY_INTERVAL, 120));
     }
 
     public List<String> hungryLines() {
-        return main.getStringList("hunger.hungry-lines");
+        return main.getStringList(ConfigKeys.FEED_HUNGRY_LINES);
     }
 
     public String refuseLine() {
-        return main.getString("hunger.refuse-line", "本鲸鱼已经饿得没力气说话啦，先喂点东西吧……");
+        return main.getString(ConfigKeys.FEED_REFUSE_LINE, "本鲸鱼已经饿得没力气说话啦，先喂点东西吧……");
     }
 
     public String fullLine() {
-        return main.getString("hunger.full-line", "本鲸鱼已经吃得饱饱的啦，谢谢主人～");
+        return main.getString(ConfigKeys.FEED_FULL_LINE, "本鲸鱼已经吃得饱饱的啦，谢谢主人～");
     }
 
     // ---------------------------------------------------------------- 喂食
     public double confirmWindowSeconds() {
-        return Math.max(0.5, main.getDouble("feeding.confirm-window-seconds", 3.0));
+        return Math.max(0.5, main.getDouble(ConfigKeys.FEED_CONFIRM_WINDOW, 3.0));
     }
 
     public String confirmLine() {
-        return main.getString("feeding.confirm-line", "&e再右键一次鲸鱼娘，确认喂食「%food%」");
+        return main.getString(ConfigKeys.FEED_CONFIRM_LINE, "&e再右键一次鲸鱼娘，确认喂食「%food%」");
     }
 
     public String successLine() {
-        return main.getString("feeding.success-line",
+        return main.getString(ConfigKeys.FEED_SUCCESS_LINE,
                 "&b鲸鱼娘吃掉了「%food%」，饱食度 +%amount%（%hunger%/%max%）");
     }
 
     public boolean consumeWhenFull() {
-        return main.getBoolean("feeding.consume-when-full", false);
+        return main.getBoolean(ConfigKeys.FEED_CONSUME_WHEN_FULL, false);
     }
 
     public String fullFeedLine() {
-        return main.getString("feeding.full-feed-line", "&e鲸鱼娘已经吃饱啦，不用再喂了～");
+        return main.getString(ConfigKeys.FEED_FULL_FEED_LINE, "&e鲸鱼娘已经吃饱啦，不用再喂了～");
     }
 
     // ---------------------------------------------------------------- 食物

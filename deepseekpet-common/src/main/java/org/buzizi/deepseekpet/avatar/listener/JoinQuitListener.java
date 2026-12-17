@@ -39,7 +39,7 @@ public final class JoinQuitListener implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        core.clearDialog(event.getPlayer().getUniqueId());
+        core.onPlayerQuit(event.getPlayer().getUniqueId());
         core.pets().despawnPet(event.getPlayer().getUniqueId());
     }
 }

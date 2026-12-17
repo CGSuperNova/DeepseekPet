@@ -5,6 +5,9 @@ import org.buzizi.deepseekpet.communication.persona.Persona;
 import org.buzizi.deepseekpet.platform.config.ConfigManager;
 
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 
 /**
@@ -19,8 +22,12 @@ public final class ChatService {
     private final RagClient rag;
     private final LlmClient llm;
 
-    /** RAG 服务被判定为离线时，在这个时间点之前都直接走兜底，避免反复超时。 */
-    private volatile long ragDownUntil = 0L;
+    /**
+     * 每个玩家独立的 RAG 熔断时间点：该玩家在此时间之前直接走兜底，避免反复超时。
+     * 之前用「全服共享的 ragDownUntil」，单个玩家触发 RAG 超时会拖累所有玩家 30 秒；
+     * 改为按玩家隔离后，只有真正遇到超时的玩家短暂降级。
+     */
+    private final Map<UUID, Long> ragDownUntil = new ConcurrentHashMap<>();
     private static final long RAG_RETRY_INTERVAL_MS = 30_000L;
 
     public ChatService(JavaPlugin plugin, ConfigManager config, Persona persona) {
@@ -51,22 +58,25 @@ public final class ChatService {
     /**
      * 阻塞调用，应在异步线程执行。
      *
-     * @param question     玩家本次输入
-     * @param history      之前的对话历史（不含本次输入）
+     * @param playerId    玩家 UUID（用于按玩家隔离 RAG 熔断）
+     * @param question    玩家本次输入
+     * @param history     之前的对话历史（不含本次输入）
      * @param systemPrompt 已拼接好的完整 system prompt（分层 + 场景 + 玩家上下文）
      */
-    public ChatResult ask(String question, List<Message> history, String systemPrompt) throws Exception {
+    public ChatResult ask(UUID playerId, String question, List<Message> history, String systemPrompt) throws Exception {
         long now = System.currentTimeMillis();
+        long downUntil = ragDownUntil.getOrDefault(playerId, 0L);
 
         // 1) 优先本地 RAG（检索 + 生成，system prompt 由 Java 侧拼好传入）
-        if (now >= ragDownUntil) {
+        if (now >= downUntil) {
             try {
                 ChatResult result = rag.chat(question, history, systemPrompt);
-                ragDownUntil = 0L;
+                ragDownUntil.remove(playerId);
                 return result;
             } catch (Exception e) {
-                ragDownUntil = now + RAG_RETRY_INTERVAL_MS;
-                plugin.getLogger().log(Level.WARNING, "RAG 服务调用失败，转入直连大模型兜底：" + e.getMessage());
+                ragDownUntil.put(playerId, now + RAG_RETRY_INTERVAL_MS);
+                plugin.getLogger().log(Level.WARNING,
+                        "RAG 服务调用失败（玩家 " + playerId + "），转入直连大模型兜底：" + e.getMessage());
             }
         }
 
@@ -77,5 +87,10 @@ public final class ChatService {
         }
 
         throw new IllegalStateException("AI 服务不可用：本地 RAG 离线且未配置直连大模型 api-key");
+    }
+
+    /** 玩家下线时清理其熔断状态，避免 Map 无限增长。 */
+    public void clearPlayer(UUID playerId) {
+        ragDownUntil.remove(playerId);
     }
 }
