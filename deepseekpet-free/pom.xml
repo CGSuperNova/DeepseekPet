@@ -29,8 +29,8 @@
             <artifactId>paper-api</artifactId>
         </dependency>
         <dependency>
-            <groupId>com.github.LoneDev6</groupId>
-            <artifactId>API-ItemsAdder</artifactId>
+            <groupId>io.github.toxicity188</groupId>
+            <artifactId>bettermodel</artifactId>
         </dependency>
     </dependencies>
 

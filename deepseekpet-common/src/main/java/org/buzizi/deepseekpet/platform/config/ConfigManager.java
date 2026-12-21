@@ -144,6 +144,32 @@ public final class ConfigManager {
         return config.getBoolean(ConfigKeys.PET_SHOW_NAME_TAG, true);
     }
 
+    // ---------------------------------------------------------------- model（BetterModel 渲染层）
+    /** 首选渲染后端：{@code bettermodel} 或 {@code fallback}（盔甲架）。 */
+    public String modelProvider() {
+        return config.getString(ConfigKeys.MODEL_PROVIDER, "bettermodel");
+    }
+
+    /** BetterModel 模型 id（对应 models/ 下 .bbmodel 文件名，不含后缀）。 */
+    public String betterModelId() {
+        return config.getString(ConfigKeys.MODEL_BM_ID, "whalechan");
+    }
+
+    /** 头顶悬浮字相对锚点的 Y 轴偏移（格）。 */
+    public double floatTextHeight() {
+        return config.getDouble(ConfigKeys.MODEL_FLOAT_HEIGHT, 1.8);
+    }
+
+    /** 参与交互命中的骨骼名列表；空列表表示回退到锚点实体右键。 */
+    public List<String> hitboxBones() {
+        return stringList(config, ConfigKeys.MODEL_HITBOX_BONES);
+    }
+
+    /** 逻辑动作 → .bbmodel 动画名映射（idle/walk/pat/hug）。 */
+    public String animationName(String action) {
+        return config.getString(ConfigKeys.MODEL_ANIMATIONS + "." + action, "");
+    }
+
     // ---------------------------------------------------------------- ai
     public String ragUrl() {
         String url = config.getString(ConfigKeys.AI_RAG_URL, "http://127.0.0.1:8100");

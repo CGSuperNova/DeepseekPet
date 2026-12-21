@@ -37,6 +37,7 @@ from flask import Flask, Response, jsonify, request, stream_with_context
 import config
 from service import ServiceError, answer_question, search
 from whalechan import chat as whalechan_chat
+import memory_store
 
 logging.basicConfig(
     level=logging.INFO,
@@ -262,6 +263,43 @@ def search_only():
         return _ok(search(question))
     except ServiceError as exc:
         return _fail(str(exc), status=409)
+
+
+@app.post("/memory/remember")
+def memory_remember():
+    """写入一条玩家语义记忆（Premium 鲸鱼娘记忆）。"""
+    body = request.get_json(silent=True) or {}
+    player_id = str(body.get("player_id") or "").strip()
+    role = str(body.get("role") or "user").strip()
+    content = str(body.get("content") or "").strip()
+    if not player_id:
+        return _fail("player_id 不能为空")
+    if not content:
+        return _fail("content 不能为空")
+    try:
+        return _ok(memory_store.remember(player_id, role, content))
+    except Exception as exc:  # pragma: no cover
+        logger.exception("写入语义记忆失败")
+        return _fail(f"服务内部错误：{exc}", status=500)
+
+
+@app.post("/memory/recall")
+def memory_recall():
+    """按语义召回某玩家的相关历史记忆。"""
+    body = request.get_json(silent=True) or {}
+    player_id = str(body.get("player_id") or "").strip()
+    query = str(body.get("query") or "").strip()
+    top_k = int(body.get("top_k") or 5)
+    if not player_id:
+        return _fail("player_id 不能为空")
+    if not query:
+        return _fail("query 不能为空")
+    try:
+        hits = memory_store.recall(player_id, query, max(1, min(top_k, 20)))
+        return _ok({"hits": hits})
+    except Exception as exc:  # pragma: no cover
+        logger.exception("语义记忆召回失败")
+        return _fail(f"服务内部错误：{exc}", status=500)
 
 
 @app.get("/")

@@ -9,7 +9,7 @@ language: "zh"
 pet:
   # 玩家进服后是否自动生成鲸鱼娘
   auto-spawn-on-join: true
-  # 鲸鱼娘对应的 ItemsAdder 自定义实体 id（命名空间:实体名）
+  # （遗留项）旧 ItemsAdder 实体 id，本版本已改用 model.* 配置，此项保留仅为兼容旧配置
   entity-id: "whalechan:whalechan"
   # 头顶悬浮字格式（%player% 会被替换为玩家名）
   name-format: "玩家 %player% 的鲸鱼娘"
@@ -51,9 +51,29 @@ follow:
   # 玩家生成鲸鱼娘时默认是否跟随
   default-enabled: true
 
+# ============================================================
+# 模型渲染层（BetterModel）
+# 锚点实体负责移动，BetterModel 负责渲染与交互。
+# ============================================================
+model:
+  # 首选渲染后端：bettermodel（BetterModel 模型）/ fallback（原版盔甲架兜底）
+  provider: "bettermodel"
+  # BetterModel 模型 id，对应 BetterModel/models/<id>.bbmodel（不含后缀）
+  bettermodel-id: "whalechan"
+  # 头顶悬浮字相对锚点实体的 Y 轴偏移（格）。锚点是不可见盔甲架（高度约 0），
+  # 需显式给定近似头顶高度，避免悬浮字贴地。
+  float-text-height: 1.8
+  # 参与交互命中的骨骼名列表；留空则回退到「锚点实体右键」交互
+  hitbox-bones: []
+  # 逻辑动作 → .bbmodel 动画名映射；缺失/留空表示该动作不播放动画（静默降级）
+  animations:
+    idle: "idle"
+    walk: "walk"
+    pat: "pat"
+    hug: "hug"
+
 fallback:
-  # 当 ItemsAdder 未启用时的降级：
-  #   1 级优先 Citizens（玩家模型 NPC），2 级最终为原版盔甲架
+  # 当 BetterModel 不可用 / 生成失败时的最终兜底：原版盔甲架
   armorstand:
     # 超出该距离（格）则传送跟随
     follow-distance: 10

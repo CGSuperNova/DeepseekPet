@@ -15,8 +15,8 @@ import org.buzizi.deepseekpet.platform.util.Text;
 /**
  * 一只属于某玩家的鲸鱼娘。
  *
- * <p>实体后端按可用性选择：ItemsAdder 自定义实体（狼 AI + 动画）→
- * Citizens 玩家模型 NPC（导航跟随，无动画）→ 原版盔甲架（传送跟随，无动画）。
+ * <p>实体后端按可用性选择：BetterModel 模型（锚点 + 渲染体，含动画与 Hitbox）→
+ * 原版盔甲架（兜底，传送跟随，无动画）。
  * 悬浮字 / 点击音效 / 喂食 / 对话等通用逻辑都基于 {@link #entity()}，与后端无关。</p>
  */
 public final class PetInstance {
@@ -41,7 +41,11 @@ public final class PetInstance {
     public static PetInstance spawn(JavaPlugin plugin, ConfigManager config, Player owner) {
         PetBody body = chooseBody(plugin, config, owner);
         if (!body.spawn()) {
-            return null;
+            // 首选后端生成失败（如 BetterModel 模型缺失），回退到盔甲架兜底
+            body = new ArmorStandBody(plugin, config, owner);
+            if (!body.spawn()) {
+                return null;
+            }
         }
         PetInstance pet = new PetInstance(plugin, config, owner, body);
         pet.applyName();
@@ -49,12 +53,9 @@ public final class PetInstance {
     }
 
     private static PetBody chooseBody(JavaPlugin plugin, ConfigManager config, Player owner) {
-        var pm = Bukkit.getPluginManager();
-        if (pm.isPluginEnabled("ItemsAdder")) {
-            return new ItemsAdderBody(plugin, config, owner);
-        }
-        if (pm.isPluginEnabled("Citizens")) {
-            return new CitizensBody(plugin, config, owner);
+        String provider = config.modelProvider();
+        if ("bettermodel".equalsIgnoreCase(provider) && Bukkit.getPluginManager().isPluginEnabled("BetterModel")) {
+            return new BetterModelPetBody(plugin, config, owner);
         }
         return new ArmorStandBody(plugin, config, owner);
     }
@@ -78,7 +79,7 @@ public final class PetInstance {
             p.sendMessage(Text.plain(line));
         }
         World world = entity.getWorld();
-        var loc = entity.getLocation().add(0, entity.getHeight() + 0.45, 0);
+        var loc = entity.getLocation().add(0, floatAnchor(), 0);
         TextDisplay display = world.spawn(loc, TextDisplay.class, d -> {
             d.text(Text.plain(line));
             d.setBillboard(Display.Billboard.CENTER);
@@ -86,6 +87,16 @@ public final class PetInstance {
         });
         this.floatingText = display;
         Bukkit.getScheduler().runTaskLater(plugin, this::removeFloatingText, seconds * 20L);
+    }
+
+    /** 悬浮字锚定高度：优先后端显式提供的 {@link PetBody#floatTextAnchor()}，否则用实体高度估算。 */
+    private double floatAnchor() {
+        double anchor = body.floatTextAnchor();
+        if (anchor > 0) {
+            return anchor;
+        }
+        LivingEntity entity = body.entity();
+        return entity == null ? 1.8 : entity.getHeight() + 0.45;
     }
 
     /** 让悬浮字跟随鲸鱼娘（传送 / 跟随移动时调用）。 */
@@ -97,7 +108,7 @@ public final class PetInstance {
         if (entity == null || !entity.isValid()) {
             return;
         }
-        floatingText.teleport(entity.getLocation().add(0, entity.getHeight() + 0.45, 0));
+        floatingText.teleport(entity.getLocation().add(0, floatAnchor(), 0));
     }
 
     public void removeFloatingText() {
@@ -119,7 +130,7 @@ public final class PetInstance {
         }
     }
 
-    /** 播放模型动画（仅 ItemsAdder 后端支持）。 */
+    /** 播放模型动画（仅 BetterModel 后端支持；兜底盔甲架返回 false）。 */
     public boolean playAnimation(String animation, Runnable onFinish) {
         return body.playAnimation(animation, onFinish);
     }

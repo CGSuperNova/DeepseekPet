@@ -7,7 +7,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.buzizi.deepseekpet.cognition.ChatResult;
 import org.buzizi.deepseekpet.cognition.ChatService;
+import org.buzizi.deepseekpet.cognition.MemoryContextBuilder;
 import org.buzizi.deepseekpet.cognition.MemoryStore;
+import org.buzizi.deepseekpet.cognition.MemorySummaryStore;
 import org.buzizi.deepseekpet.cognition.Message;
 import org.buzizi.deepseekpet.cognition.PromptService;
 import org.buzizi.deepseekpet.cognition.Scene;
@@ -25,7 +27,6 @@ import org.buzizi.deepseekpet.avatar.PetManager;
 import org.buzizi.deepseekpet.interaction.feeding.FeedingManager;
 import org.buzizi.deepseekpet.interaction.gui.DialogGui;
 import org.buzizi.deepseekpet.communication.listener.ChatInputListener;
-import org.buzizi.deepseekpet.interaction.listener.CitizensInteractListener;
 import org.buzizi.deepseekpet.avatar.listener.JoinQuitListener;
 import org.buzizi.deepseekpet.interaction.listener.PetInteractListener;
 import org.buzizi.deepseekpet.interaction.listener.PetDamageListener;
@@ -74,6 +75,10 @@ public final class DeepseekPetCore {
     private PromptService promptService;
     private SceneRouter sceneRouter;
     private ReplyPostProcessor postProcessor;
+    /** 记忆摘要存取（短期规则式 / 长期摘要文件）。 */
+    private MemorySummaryStore memorySummary;
+    /** 记忆上下文构建（把摘要注入 system prompt）。 */
+    private MemoryContextBuilder memoryContext;
     /** 聊天栏对话会话管理（单一职责，见 DialogSessionManager）。 */
     private final DialogSessionManager dialogSessions = new DialogSessionManager();
     /** 伤害监听（保留引用以便玩家下线时清理其 per-player 冷却记录）。 */
@@ -107,6 +112,8 @@ public final class DeepseekPetCore {
         this.interactions = new InteractionService(this);
         this.promptService = new PromptService(persona, config);
         this.sceneRouter = new SceneRouter(promptService);
+        this.memorySummary = new MemorySummaryStore(plugin);
+        this.memoryContext = new MemoryContextBuilder(config, memorySummary);
         this.postProcessor = new ReplyPostProcessor(plugin, config);
 
         plugin.getServer().getPluginManager().registerEvents(new JoinQuitListener(this), plugin);
@@ -115,15 +122,13 @@ public final class DeepseekPetCore {
         plugin.getServer().getPluginManager().registerEvents(damageListener, plugin);
         plugin.getServer().getPluginManager().registerEvents(new ChatInputListener(this), plugin);
         plugin.getServer().getPluginManager().registerEvents(afk, plugin);
-        if (Bukkit.getPluginManager().isPluginEnabled("Citizens")) {
-            plugin.getServer().getPluginManager().registerEvents(new CitizensInteractListener(this), plugin);
-        }
 
         registerCommand();
 
         this.feeding.enable();
         this.ambient.start();
         this.ambient.registerEvents(events);
+        this.events.start(this);
         this.mood.start();
         this.afk.start();
         startPetSweeper();
@@ -137,6 +142,9 @@ public final class DeepseekPetCore {
             boards.disableAll(this);
         }
         ambient.shutdown();
+        if (events != null) {
+            events.stop();
+        }
         if (mood != null) {
             mood.disable();
         }
@@ -166,16 +174,14 @@ public final class DeepseekPetCore {
     }
 
     private void startFollowTicker() {
-        // 每 10 tick 驱动一次跟随逻辑（Citizens 导航 / 盔甲架传送；狼 AI 自动跟随无需处理）
+        // 每 10 tick 驱动一次跟随逻辑（BetterModel 锚点 / 盔甲架兜底均为传送跟随）
         Bukkit.getScheduler().runTaskTimer(plugin, () -> pets.tickFollow(), 10L, 10L);
     }
 
     private String backendName() {
-        if (Bukkit.getPluginManager().isPluginEnabled("ItemsAdder")) {
-            return "ItemsAdder";
-        }
-        if (Bukkit.getPluginManager().isPluginEnabled("Citizens")) {
-            return "Citizens";
+        if (Bukkit.getPluginManager().isPluginEnabled("BetterModel")
+                && "bettermodel".equalsIgnoreCase(config.modelProvider())) {
+            return "BetterModel";
         }
         return "ArmorStand";
     }
@@ -218,6 +224,9 @@ public final class DeepseekPetCore {
         }
         if (damageListener != null) {
             damageListener.clearPlayer(playerId);
+        }
+        if (events != null) {
+            events.clearPlayer(playerId);
         }
         if (dialogGui != null) {
             dialogGui.exitGuiDialogById(playerId);
@@ -306,11 +315,12 @@ public final class DeepseekPetCore {
         Bukkit.getScheduler().runTask(plugin, () -> prepareAndCompute(player, id, text, prior));
     }
 
-    /** 主线程：构建玩家信息 + 场景路由 + 分层提示词，然后调度异步计算。 */
+    /** 主线程：构建玩家信息 + 记忆上下文 + 场景路由 + 分层提示词，然后调度异步计算。 */
     private void prepareAndCompute(Player player, UUID id, String text, List<Message> prior) {
         String playerContext = context.build(player);
+        String memoryCtx = memoryContext.build(id, prior);
         Scene scene = sceneRouter.detect(player, text);
-        String system = promptService.buildSystem(scene, playerContext);
+        String system = promptService.buildSystem(scene, playerContext, memoryCtx);
 
         // 心情反应：日常对话（陪玩）时按内容调整心情；提问（答疑）不改。
         if (moodReaction != null && scene == Scene.PLAY) {
@@ -409,6 +419,11 @@ public final class DeepseekPetCore {
 
     public ChatService chat() {
         return chat;
+    }
+
+    /** 记忆摘要存取（Free 规则式 / Premium 大模型式读写同一份文件）。 */
+    public MemorySummaryStore memorySummary() {
+        return memorySummary;
     }
 
     public PetManager pets() {

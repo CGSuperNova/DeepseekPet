@@ -7,9 +7,8 @@ authors: [buzizi]
 website: https://github.com/buzizi/DeepseekPet
 description: DeepseekPet 免费版 —— 鲸鱼娘宠物插件（跟随 + 对话 + 随机台词）
 softdepend:
-  - ItemsAdder
+  - BetterModel
   - ProtocolLib
-  - Citizens
   - Vault
   - PlaceholderAPI
 

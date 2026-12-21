@@ -25,6 +25,8 @@ public final class PlayerContextBuilder {
         // free 自带的读取器
         providers.add(new VaultContextProvider(config));
         providers.add(new InventoryContextProvider(config));
+        providers.add(new TimeContextProvider());
+        providers.add(new LocationContextProvider());
     }
 
     /** premium 通过它注册额外的读取器。 */

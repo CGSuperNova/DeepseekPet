@@ -42,6 +42,13 @@ public final class ConfigKeys {
     public static final String FALLBACK_AS_TP_DIST = "fallback.armorstand.tp-distance";
     public static final String FALLBACK_AS_HEAD = "fallback.armorstand.head-texture";
 
+    // ---- model（BetterModel 渲染层）----
+    public static final String MODEL_PROVIDER = "model.provider";
+    public static final String MODEL_BM_ID = "model.bettermodel-id";
+    public static final String MODEL_FLOAT_HEIGHT = "model.float-text-height";
+    public static final String MODEL_HITBOX_BONES = "model.hitbox-bones";
+    public static final String MODEL_ANIMATIONS = "model.animations";
+
     public static final String ATTACK_ENABLED = "attack.enabled";
     public static final String ATTACK_COOLDOWN = "attack.cooldown-seconds";
     public static final String ATTACK_LINES = "attack.lines";

@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -98,7 +99,18 @@ public final class AmbientLineManager {
             if (!pet.isValid()) {
                 continue;
             }
-            if (!rule.matchesMood(core.mood().mood(pet.owner().getUniqueId()))) {
+            UUID ownerId = pet.owner().getUniqueId();
+            if (!rule.matchesMood(core.mood().mood(ownerId))) {
+                continue;
+            }
+            if (!rule.matchesHunger(core.feeding().hunger(ownerId))) {
+                continue;
+            }
+            if (!rule.matchesMoodValue(core.mood().value(ownerId))) {
+                continue;
+            }
+            // 事件状态条件：委托给事件系统判定（模块3提供自动触发与状态跟踪）
+            if (rule.hasEventStates() && !core.events().matchesEventStates(ownerId, rule)) {
                 continue;
             }
             String line = rule.randomLine();

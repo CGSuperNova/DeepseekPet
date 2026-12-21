@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- 新增模型渲染层统一到 **BetterModel**：移除对 ItemsAdder 与 Citizens 的强依赖，
+  采用「锚点实体负责移动 + BetterModel 负责渲染与交互」的分层；新增 `model.*` 配置
+  （`provider` / `bettermodel-id` / `float-text-height` / `hitbox-bones` / `animations`），
+  BetterModel 不可用或模型缺失时自动回退原版盔甲架兜底。
 - 新增鲸鱼娘背包系统（Premium 专有）：每只鲸鱼娘独立背包（9/18/27/36 格四级扩容），
   支持 `/dp petbag [open|info|upgrade]` 指令与 GUI 入口，升级条件支持金币 + PlaceholderAPI 自定义变量，
   鲸鱼娘能感知背包内容（注入 AI 上下文），饥饿值低于 20% 时自动食用背包内恢复值最高的食物（含动作/音效/文本）。
@@ -27,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **移除 ItemsAdder / Citizens 后端**：删除 `ItemsAdderBody`、`CitizensBody`、`CitizensInteractListener`
+  及对应 Maven 依赖与 `plugin.yml` 软依赖；模型渲染统一由 BetterModel（`BetterModelPetBody`）承载，
+  原版盔甲架降级为纯兜底。`fallback.armorstand.*` 配置与旧 `pet.entity-id` 保留以兼容旧配置。
 - 饥饿值上限由 20 调整为 100，并新增 `hunger.natural.rate` 倍率（默认 1.5）用于调整自然消耗速度。
 - GUI 图标由 emoji 替换为原版材质（1.21.9+ ItemStack/ItemMeta）：饱食度用牛排、心情用唱片、
   显示状态用末影之眼/屏障、喂食教程用面包。

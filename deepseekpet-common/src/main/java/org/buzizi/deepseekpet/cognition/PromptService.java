@@ -38,6 +38,15 @@ public final class PromptService {
 
     /** 按场景 + 玩家上下文拼接完整 system prompt。 */
     public String buildSystem(Scene scene, String playerContext) {
+        return buildSystem(scene, playerContext, "");
+    }
+
+    /**
+     * 按场景 + 玩家上下文 + 记忆上下文拼接完整 system prompt。
+     *
+     * @param memoryContext 「关于主人的记忆」摘要（短期要点 + 长期摘要），可为空
+     */
+    public String buildSystem(Scene scene, String playerContext, String memoryContext) {
         StringBuilder sb = new StringBuilder(1024);
         append(sb, l1);
         append(sb, l2);
@@ -55,6 +64,9 @@ public final class PromptService {
         }
         if (playerContext != null && !playerContext.isBlank()) {
             sb.append("\n【主人当前信息】\n").append(playerContext).append('\n');
+        }
+        if (memoryContext != null && !memoryContext.isBlank()) {
+            sb.append("\n【关于主人的记忆】\n").append(memoryContext).append('\n');
         }
         return sb.toString().strip();
     }

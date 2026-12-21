@@ -33,6 +33,11 @@ public final class AmbientRule {
     private Set<DayOfWeek> weekdays; // null = 不限
     private Integer weekParity;      // 0=even, 1=odd, null=不限
     private Set<Mood> moods;         // null = 不限
+    private Integer hungerMin;       // null = 不限（饱食度区间下界）
+    private Integer hungerMax;       // null = 不限（饱食度区间上界）
+    private Integer moodValueMin;    // null = 不限（心情值区间下界，0-100）
+    private Integer moodValueMax;    // null = 不限（心情值区间上界，0-100）
+    private List<EventStateCond> eventStates; // null = 不限（事件状态条件）
 
     private AmbientRule(String id, boolean enabled, List<String> lines, long intervalSeconds) {
         this.id = id;
@@ -56,8 +61,98 @@ public final class AmbientRule {
             rule.parseWeekdays(when.get("weekdays"));
             rule.parseWeekParity(when.getString("week-parity"));
             rule.parseMoods(when.get("mood"));
+            rule.parseHungerRange(when.get("hunger"));
+            rule.parseMoodValueRange(when.get("mood-value"));
+            rule.parseEventStates(when.get("event-state"));
         }
         return rule;
+    }
+
+    /** 解析饱食度区间条件（单个值视为下界，列表 [min, max] 视为区间）。 */
+    private void parseHungerRange(Object raw) {
+        int[] range = parseRange(raw);
+        if (range != null) {
+            this.hungerMin = range[0];
+            this.hungerMax = range[1];
+        }
+    }
+
+    /** 解析心情值区间条件（0-100）。 */
+    private void parseMoodValueRange(Object raw) {
+        int[] range = parseRange(raw);
+        if (range != null) {
+            this.moodValueMin = range[0];
+            this.moodValueMax = range[1];
+        }
+    }
+
+    /** 解析「事件状态」条件：格式为 eventId:state 或列表。 */
+    private void parseEventStates(Object raw) {
+        if (raw == null) {
+            return;
+        }
+        List<String> list = new ArrayList<>();
+        if (raw instanceof String s) {
+            list.add(s);
+        } else if (raw instanceof List<?> rawList) {
+            for (Object o : rawList) {
+                list.add(String.valueOf(o));
+            }
+        }
+        if (list.isEmpty()) {
+            return;
+        }
+        this.eventStates = new ArrayList<>();
+        for (String s : list) {
+            String trimmed = s.trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            int colon = trimmed.indexOf(':');
+            if (colon <= 0) {
+                // 无状态：视为「该事件已触发过」即可（状态 active）
+                eventStates.add(new EventStateCond(trimmed, "active"));
+            } else {
+                eventStates.add(new EventStateCond(trimmed.substring(0, colon).trim(), trimmed.substring(colon + 1).trim()));
+            }
+        }
+    }
+
+    /** 把「单个值」或「[min, max] 列表」解析为 [min, max]；无法解析返回 null。 */
+    private int[] parseRange(Object raw) {
+        if (raw == null) {
+            return null;
+        }
+        if (raw instanceof Number n) {
+            int v = n.intValue();
+            return new int[]{v, v};
+        }
+        if (raw instanceof String s) {
+            try {
+                int v = Integer.parseInt(s.trim());
+                return new int[]{v, v};
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        if (raw instanceof List<?> list) {
+            if (list.size() == 1) {
+                Object o = list.get(0);
+                if (o instanceof Number n) {
+                    int v = n.intValue();
+                    return new int[]{v, v};
+                }
+            } else if (list.size() >= 2) {
+                try {
+                    int min = Integer.parseInt(String.valueOf(list.get(0)).trim());
+                    int max = Integer.parseInt(String.valueOf(list.get(1)).trim());
+                    return new int[]{Math.min(min, max), Math.max(min, max)};
+                } catch (NumberFormatException ignored) {
+                    return null;
+                }
+            }
+        }
+        return null;
     }
 
     /** 解析心情条件（单个值或列表；支持 DEVASTATED/UNHAPPY/NEUTRAL/HAPPY/ECSTATIC）。 */
@@ -80,6 +175,46 @@ public final class AmbientRule {
     /** 心情条件是否满足（未配置则始终满足）。 */
     public boolean matchesMood(Mood mood) {
         return moods == null || moods.isEmpty() || moods.contains(mood);
+    }
+
+    /** 饱食度区间条件是否满足（未配置则始终满足）。 */
+    public boolean matchesHunger(int hunger) {
+        if (hungerMin != null && hunger < hungerMin) {
+            return false;
+        }
+        if (hungerMax != null && hunger > hungerMax) {
+            return false;
+        }
+        return true;
+    }
+
+    /** 心情值区间条件是否满足（未配置则始终满足）。 */
+    public boolean matchesMoodValue(int moodValue) {
+        if (moodValueMin != null && moodValue < moodValueMin) {
+            return false;
+        }
+        if (moodValueMax != null && moodValue > moodValueMax) {
+            return false;
+        }
+        return true;
+    }
+
+    /** 事件状态条件是否满足（未配置则始终满足）。 */
+    public boolean matchesEventState(java.util.function.BiPredicate<String, String> stateResolver) {
+        if (eventStates == null || eventStates.isEmpty()) {
+            return true;
+        }
+        for (EventStateCond cond : eventStates) {
+            if (!stateResolver.test(cond.eventId(), cond.state())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** 事件状态条件是否已配置（供调用方判断是否需要查询事件状态）。 */
+    public boolean hasEventStates() {
+        return eventStates != null && !eventStates.isEmpty();
     }
 
     // ------------------------------------------------------------------ 解析
@@ -306,5 +441,9 @@ public final class AmbientRule {
     }
 
     private record DateRange(LocalDate start, LocalDate end) {
+    }
+
+    /** 事件状态条件：eventId 与期望状态 state。 */
+    private record EventStateCond(String eventId, String state) {
     }
 }

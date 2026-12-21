@@ -40,8 +40,8 @@
 
         <!-- Paper 1.21.11 -->
         <paper.version>1.21.11-R0.1-SNAPSHOT</paper.version>
-        <!-- ItemsAdder API (provided, 运行时由 ItemsAdder 提供) -->
-        <itemsadder.version>3.6.3-beta-14</itemsadder.version>
+        <!-- BetterModel（provided，运行时由 BetterModel 提供；模型渲染与动画） -->
+        <bettermodel.version>2.1.0</bettermodel.version>
         <!-- JSON 库 -->
         <gson.version>2.10.1</gson.version>
         <!-- ProGuard 混淆 -->
@@ -68,9 +68,9 @@
                 <scope>provided</scope>
             </dependency>
             <dependency>
-                <groupId>com.github.LoneDev6</groupId>
-                <artifactId>API-ItemsAdder</artifactId>
-                <version>${itemsadder.version}</version>
+                <groupId>io.github.toxicity188</groupId>
+                <artifactId>bettermodel</artifactId>
+                <version>${bettermodel.version}</version>
                 <scope>provided</scope>
             </dependency>
             <dependency>

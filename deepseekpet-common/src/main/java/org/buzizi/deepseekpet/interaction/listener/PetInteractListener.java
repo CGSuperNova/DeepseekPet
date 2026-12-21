@@ -40,7 +40,7 @@ public final class PetInteractListener implements Listener {
     }
 
     private void handleInteract(PlayerInteractEntityEvent event) {
-        // Citizens NPC 由 CitizensInteractListener 处理，避免重复
+        // 跳过带 NPC 元数据的第三方实体（防御性，避免误判其它插件的 NPC）
         if (event.getRightClicked().hasMetadata("NPC")) {
             return;
         }
