@@ -69,7 +69,7 @@
             </dependency>
             <dependency>
                 <groupId>io.github.toxicity188</groupId>
-                <artifactId>bettermodel</artifactId>
+                <artifactId>bettermodel-bukkit-api</artifactId>
                 <version>${bettermodel.version}</version>
                 <scope>provided</scope>
             </dependency>

@@ -234,25 +234,33 @@ model:
 ```xml
 <dependency>
     <groupId>io.github.toxicity188</groupId>
-    <artifactId>bettermodel</artifactId>
-    <version>2.1.0</version>   <!-- 以实际锁定版本为准 -->
+    <artifactId>bettermodel-bukkit-api</artifactId>
+    <version>2.1.0</version>   <!-- 实际锁定版本；Maven Central 上 2.x 起改名为 bettermodel-bukkit-api -->
     <scope>provided</scope>
 </dependency>
 ```
 
-- 关键 API 对齐（以官方 wiki 为准，编码前需核对实际签名）：
-  - 获取模型：`BetterModel.model(id)` / `modelOrNull(id)`。
-  - 创建/绑定：`renderer.getOrCreate(entity)` 或 `renderer.create(entity, TrackerModifier.DEFAULT, ...)`。
-  - 动画：`tracker.animate(anim, AnimationModifier.DEFAULT_WITH_PLAY_ONCE, onFinish)`。
-  - 命中框：`tracker.listenHitBox(HitBoxInteractEvent.class, handler)`；事件 `getHitBox()` / `hitBox.source()`。
+> 注：旧的 `io.github.toxicity188:bettermodel` 在 Maven Central 只到 1.15.2（不支持 1.21.11）；2.x 起发布为
+> `bettermodel-bukkit-api`（传递依赖 `bettermodel-api`）。仓库为 Maven Central，无需额外 repository。
+
+- 关键 API 对齐（已按 `bettermodel-bukkit-api:2.1.0` 字节码实测核对）：
+  - 获取模型：`kr.toxicity.model.api.BetterModel.model(id)` → `Optional<ModelRenderer>`。
+  - 绑定实体：`BukkitAdapter.adapt(bukkitEntity)` → `PlatformEntity`，再
+    `ModelRenderer.getOrCreate(PlatformEntity)` → `EntityTracker`。
+  - 动画：`EntityTracker.animate(String, AnimationModifier, Runnable)` → `boolean`；
+    `AnimationModifier.DEFAULT_WITH_PLAY_ONCE` 是 **静态字段**（record，非枚举）。
+  - 反注册：`Tracker.despawn()`（public）。
+  - 命中框：`EntityTracker.hitbox(HitBoxListener, Predicate)` / `createHitBox(...)`；事件类 `kr.toxicity.model.api.nms.HitBox`（source 为锚点平台实体）。
   - 骨骼：`tracker.bone(name)`（可选，用于悬浮字/坐姿锚定）。
-- **版本锁定**：BetterModel 2.x API 有演进（如 2.1.0 新增 `listenHitBox`），需在 `pom.xml` 明确锁定版本并在 README/CHANGELOG 记录最低支持版本，避免 CI 拉到不兼容新版。
+- **版本锁定**：BetterModel 2.x API 有演进（且 2.x 起 artifactId 改为 `bettermodel-bukkit-api`），需在 `pom.xml`
+  明确锁定版本（当前 2.1.0）并在 README/CHANGELOG 记录最低支持版本，避免 CI 拉到不兼容新版。
 
 ---
 
 ## 5. 迁移步骤（按顺序）
 
-1. **引入 API**：在两个模块 `pom.xml` 增加 `bettermodel` 依赖（`provided`），锁定版本；确认 jitpack/mavenCentral 可解析。
+1. **引入 API**：在 common/free/premium 三个模块 `pom.xml` 增加 `bettermodel-bukkit-api` 依赖
+   （`provided`，版本写死 2.1.0，因根 pom 不同步到 Premium 仓库），Maven Central 可解析。
 2. **实现 `BetterModelPetBody`**：新建 `avatar/BetterModelPetBody.java`，实现 `PetBody`（锚点生成 + Tracker 绑定 + Hitbox 监听 + 动画 + 兜底），并新增锚点配置高度读取。
 3. **调整选择逻辑**：改写 `PetInstance.chooseBody` 为「`provider` 配置 + BetterModel 可用性 → 兜底」，移除 ItemsAdder/Citizens 分支。
 4. **移除旧依赖**：删除 `ItemsAdderBody`、`CitizensBody`、`CitizensInteractListener` 及相关 `pom.xml` 依赖与 `plugin.yml` 软依赖；`ArmorStandBody` 降级为纯兜底保留。

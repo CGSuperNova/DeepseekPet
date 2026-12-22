@@ -1,6 +1,10 @@
 package org.buzizi.deepseekpet.avatar;
 
-import io.github.toxicity188.bettermodel.BetterModel;
+import kr.toxicity.model.api.BetterModel;
+import kr.toxicity.model.api.animation.AnimationModifier;
+import kr.toxicity.model.api.bukkit.platform.BukkitAdapter;
+import kr.toxicity.model.api.platform.PlatformEntity;
+import kr.toxicity.model.api.tracker.EntityTracker;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -36,7 +40,7 @@ public final class BetterModelPetBody implements PetBody {
     private final Player owner;
 
     private ArmorStand anchor;
-    private Object tracker; // BetterModel EntityTracker（避免强类型，静态可读性换取版本宽容）
+    private EntityTracker tracker;
 
     public BetterModelPetBody(JavaPlugin plugin, ConfigManager config, Player owner) {
         this.plugin = plugin;
@@ -70,8 +74,9 @@ public final class BetterModelPetBody implements PetBody {
                 return false;
             }
             // 2) 绑定 BetterModel 渲染体到锚点
+            PlatformEntity platform = BukkitAdapter.adapt(anchor);
             this.tracker = BetterModel.model(config.betterModelId())
-                    .map(r -> r.getOrCreate(anchor))
+                    .map(r -> r.getOrCreate(platform))
                     .orElse(null);
             if (tracker == null) {
                 // 模型不存在：释放锚点，交由上层回退兜底
@@ -95,12 +100,17 @@ public final class BetterModelPetBody implements PetBody {
 
     @Override
     public void despawn() {
-        // BetterModel Tracker 绑定锚点，移除锚点后渲染体随之移除（无需显式销毁 tracker）
+        if (tracker != null) {
+            try {
+                tracker.despawn();
+            } catch (Throwable ignored) {
+            }
+            tracker = null;
+        }
         if (anchor != null && anchor.isValid()) {
             anchor.remove();
         }
         anchor = null;
-        tracker = null;
     }
 
     @Override
@@ -127,49 +137,12 @@ public final class BetterModelPetBody implements PetBody {
             return false;
         }
         try {
-            Object modifier = resolveAnimationModifier();
-            // 反射调用 tracker.animate(animation, modifier, onFinish)，宽容匹配方法签名
-            java.lang.reflect.Method animate = null;
-            for (java.lang.reflect.Method m : tracker.getClass().getMethods()) {
-                if (!m.getName().equals("animate") || m.getParameterCount() != 3) {
-                    continue;
-                }
-                if (m.getParameterTypes()[0] != String.class) {
-                    continue;
-                }
-                Class<?> second = m.getParameterTypes()[1];
-                if (modifier != null && second.isInstance(modifier)) {
-                    animate = m;
-                    break;
-                }
-                if (modifier == null && second.isEnum()) {
-                    animate = m;
-                    break;
-                }
-            }
-            if (animate == null) {
-                return false;
-            }
-            animate.invoke(tracker, animation, modifier, onFinish == null ? (Runnable) () -> {
-            } : onFinish);
-            return true;
+            return tracker.animate(animation, AnimationModifier.DEFAULT_WITH_PLAY_ONCE,
+                    onFinish == null ? () -> {
+                    } : onFinish);
         } catch (Throwable t) {
             return false;
         }
-    }
-
-    /** 尽力解析 AnimationModifier.DEFAULT_WITH_PLAY_ONCE；失败返回 null。 */
-    private Object resolveAnimationModifier() {
-        try {
-            Class<?> clazz = Class.forName("io.github.toxicity188.bettermodel.api.animation.AnimationModifier");
-            for (Object constant : clazz.getEnumConstants()) {
-                if (constant.toString().contains("DEFAULT_WITH_PLAY_ONCE")) {
-                    return constant;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return null;
     }
 
     @Override

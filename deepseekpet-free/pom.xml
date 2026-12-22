@@ -28,9 +28,12 @@
             <groupId>io.papermc.paper</groupId>
             <artifactId>paper-api</artifactId>
         </dependency>
+        <!-- 版本写死在此，避免依赖根 pom 的 dependencyManagement（跨仓库同步时根 pom 不共享） -->
         <dependency>
             <groupId>io.github.toxicity188</groupId>
-            <artifactId>bettermodel</artifactId>
+            <artifactId>bettermodel-bukkit-api</artifactId>
+            <version>2.1.0</version>
+            <scope>provided</scope>
         </dependency>
     </dependencies>
 

@@ -55,7 +55,11 @@ public final class PetInstance {
     private static PetBody chooseBody(JavaPlugin plugin, ConfigManager config, Player owner) {
         String provider = config.modelProvider();
         if ("bettermodel".equalsIgnoreCase(provider) && Bukkit.getPluginManager().isPluginEnabled("BetterModel")) {
-            return new BetterModelPetBody(plugin, config, owner);
+            try {
+                return new BetterModelPetBody(plugin, config, owner);
+            } catch (Throwable ignored) {
+                // 极端情况（BetterModel API 类加载失败）回退兜底
+            }
         }
         return new ArmorStandBody(plugin, config, owner);
     }

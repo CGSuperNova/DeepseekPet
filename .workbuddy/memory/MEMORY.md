@@ -17,13 +17,18 @@
 - Premium `PetBagManager` 使用 Vault `Economy`，`deepseekpet-premium/pom.xml` 必须保留
   `com.github.MilkBowl:VaultAPI:1.7`（scope=provided），否则 GitHub Actions 编译失败。
 - 本机仅有 JRE 1.8，无 JDK 21 / Maven，构建验证依赖 GitHub Actions CI。
-- **模型层已统一到 BetterModel**（`io.github.toxicity188:bettermodel`，provided，版本锁 2.1.0，
-  Maven Central）：已移除 ItemsAdder / Citizens 依赖与 `ItemsAdderBody`/`CitizensBody`/
-  `CitizensInteractListener`。`BetterModelPetBody` 用「不可见盔甲架锚点 + BetterModel Tracker」，
-  动画经反射调用 `tracker.animate`，BetterModel 不可用/模型缺失时回退 `ArmorStandBody` 兜底。
-  新增 `model.*` 配置段（provider/bettermodel-id/float-text-height/hitbox-bones/animations）。
-  因本机无法编译验证 BetterModel API 签名，动画反射采用宽容方法匹配；CI 若报类/方法不存在需核对
-  实际锁定版本的 API。
+- **模型层已统一到 BetterModel**：Maven 坐标是
+  `io.github.toxicity188:bettermodel-bukkit-api:2.1.0`（provided，Maven Central，传递依赖
+  `bettermodel-api`）。**不是** `io.github.toxicity188:bettermodel`（那个坐标 Central 只到
+  1.15.2，不支持 1.21.11）。版本号必须**直接写死在各子模块 pom**（根 pom 不同步到 Premium 仓库）。
+  真实 Java 包是 `kr.toxicity.model.api.*`：`BetterModel.model(id)` → `Optional<ModelRenderer>`；
+  `BukkitAdapter.adapt(entity)` → `PlatformEntity`；`getOrCreate(PlatformEntity)` → `EntityTracker`；
+  `tracker.animate(name, AnimationModifier.DEFAULT_WITH_PLAY_ONCE, cb)`（`DEFAULT_WITH_PLAY_ONCE`
+  是 record 静态字段，非枚举）；`tracker.despawn()`。
+  已移除 ItemsAdder / Citizens 依赖与 `ItemsAdderBody`/`CitizensBody`/`CitizensInteractListener`。
+  `BetterModelPetBody` 用「不可见盔甲架锚点 + BetterModel Tracker」，不可用/模型缺失时回退
+  `ArmorStandBody` 兜底。新增 `model.*` 配置段（provider/bettermodel-id/float-text-height/
+  hitbox-bones/animations）。
 
 ## 文案约定
 - 面向玩家的 UI/系统文案走 `core.lang().c(key, fallback)` / `tf`，fallback 保持中文；
