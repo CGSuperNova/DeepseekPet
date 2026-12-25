@@ -1,11 +1,15 @@
 package org.buzizi.deepseekpet.avatar;
 
+import org.bukkit.Bukkit;
+import org.bukkit.World;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.buzizi.deepseekpet.platform.config.ConfigManager;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -39,6 +43,8 @@ public final class PetManager {
             existing.despawn();
             unregister(existing);
         }
+        // 先清掉该玩家名下的残留旧锚点（异常停机/区块重载遗留），避免新旧模型重叠
+        cleanupOrphansOf(id);
 
         PetInstance pet = PetInstance.spawn(plugin, config, player);
         if (pet == null) {
@@ -58,7 +64,9 @@ public final class PetManager {
     }
 
     public void despawnAll() {
-        Collection<PetInstance> all = pets.values();
+        // 必须先快照：pets.values() 是 ConcurrentHashMap 的实时视图，先 clear 会让 forEach 迭代不到任何元素，
+        // 导致插件禁用/服务器重启时宠物实体没被收回（锚点持久化残留，重启后被 BetterModel 重新恢复）
+        Collection<PetInstance> all = List.copyOf(pets.values());
         pets.clear();
         byEntity.clear();
         all.forEach(PetInstance::despawn);
@@ -82,13 +90,69 @@ public final class PetManager {
         return entity == null ? null : byEntity.get(entity.getUniqueId());
     }
 
-    /** 清理失效（实体被移除/死亡）的条目。 */
+    /** 清理失效（实体被移除/死亡）的条目，并尽量收回残留实体。 */
     public void sweepInvalid() {
-        for (PetInstance pet : pets.values()) {
+        for (PetInstance pet : List.copyOf(pets.values())) {
             if (!pet.isValid()) {
                 unregister(pet);
                 pets.remove(pet.owner().getUniqueId(), pet);
+                try {
+                    pet.despawn();
+                } catch (Throwable ignored) {
+                }
             }
+        }
+    }
+
+    // ------------------------------------------------------------ 残留锚点清扫
+
+    /** 清扫全部已加载世界中的残留锚点（启动延迟调用 + 低频兜底）。 */
+    public void cleanupOrphans() {
+        for (World world : Bukkit.getWorlds()) {
+            cleanupOrphans(world.getEntitiesByClass(ArmorStand.class));
+        }
+    }
+
+    /** 清扫一批实体中的残留锚点（EntitiesLoadEvent 区块加载时调用）。 */
+    public void cleanupOrphans(Collection<? extends Entity> entities) {
+        for (Entity entity : entities) {
+            if (entity instanceof ArmorStand stand) {
+                cleanupIfOrphan(stand);
+            }
+        }
+    }
+
+    /** 清扫指定玩家名下的残留锚点（玩家重新生成鲸鱼娘前调用）。 */
+    public void cleanupOrphansOf(UUID ownerId) {
+        for (World world : Bukkit.getWorlds()) {
+            for (ArmorStand stand : world.getEntitiesByClass(ArmorStand.class)) {
+                if (ownerId.equals(PetAnchorTag.owner(stand))) {
+                    cleanupIfOrphan(stand);
+                }
+            }
+        }
+    }
+
+    /**
+     * 删除不属于任何存活宠物的锚点实体（含 BetterModel tracker 与实体 modelData）。
+     * 非本插件生成的盔甲架没有归属标记，直接跳过。
+     */
+    private void cleanupIfOrphan(ArmorStand stand) {
+        if (PetAnchorTag.owner(stand) == null) {
+            return;
+        }
+        PetInstance tracked = byEntity.get(stand.getUniqueId());
+        if (tracked != null && tracked.isValid()) {
+            return;
+        }
+        if (tracked != null) {
+            unregister(tracked);
+            pets.remove(tracked.owner().getUniqueId(), tracked);
+        }
+        BetterModelPetBody.closeTrackers(stand);
+        PetAnchorTag.clear(stand);
+        if (stand.isValid()) {
+            stand.remove();
         }
     }
 

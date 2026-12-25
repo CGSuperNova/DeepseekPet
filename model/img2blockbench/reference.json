@@ -1,0 +1,43 @@
+{
+  "aspect_ratio": 1.0,
+  "dominant_colors": [
+    {
+      "hex": "#ffffff",
+      "pixels": 11419
+    },
+    {
+      "hex": "#0d2062",
+      "pixels": 1809
+    },
+    {
+      "hex": "#3b82c7",
+      "pixels": 1370
+    },
+    {
+      "hex": "#7a838b",
+      "pixels": 649
+    },
+    {
+      "hex": "#d19184",
+      "pixels": 403
+    },
+    {
+      "hex": "#635145",
+      "pixels": 381
+    },
+    {
+      "hex": "#92d5eb",
+      "pixels": 331
+    },
+    {
+      "hex": "#000000",
+      "pixels": 22
+    }
+  ],
+  "has_alpha": false,
+  "height": 1024,
+  "mode": "RGBA",
+  "path": "D:\\Code_Collection\\Code_Collection\\Minecraft_Development\\DeepseekPet\\model\\img2blockbench\\reference.webp",
+  "sha256": "e27638afe71cbc7edfa770b2f21201b627c7fb10f92d532a91f5e99563d24824",
+  "width": 1024
+}

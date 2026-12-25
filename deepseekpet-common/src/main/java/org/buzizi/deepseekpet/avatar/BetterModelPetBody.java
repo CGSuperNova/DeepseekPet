@@ -5,6 +5,7 @@ import kr.toxicity.model.api.animation.AnimationModifier;
 import kr.toxicity.model.api.bukkit.platform.BukkitAdapter;
 import kr.toxicity.model.api.platform.PlatformEntity;
 import kr.toxicity.model.api.tracker.EntityTracker;
+import kr.toxicity.model.api.tracker.EntityTrackerRegistry;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -69,6 +70,8 @@ public final class BetterModelPetBody implements PetBody {
                 as.setSilent(true);
                 // 不设 invulnerable：让 EntityDamageEvent 能触发，由 PetDamageListener 取消伤害实现无敌
                 as.setCollidable(false);
+                // 归属标记：用于重启/区块重载后识别并清扫残留锚点
+                PetAnchorTag.mark(as, owner.getUniqueId());
             });
             if (anchor == null) {
                 return false;
@@ -102,15 +105,37 @@ public final class BetterModelPetBody implements PetBody {
     public void despawn() {
         if (tracker != null) {
             try {
-                tracker.despawn();
+                // 用 close() 而非 despawn()：关闭 tracker 并由注册表清除实体上的 modelData，
+                // 防止服务器重启后 BetterModel 从持久化数据里把模型重新恢复出来
+                tracker.close();
             } catch (Throwable ignored) {
             }
             tracker = null;
         }
-        if (anchor != null && anchor.isValid()) {
-            anchor.remove();
+        if (anchor != null) {
+            closeTrackers(anchor);
+            if (anchor.isValid()) {
+                PetAnchorTag.clear(anchor);
+                anchor.remove();
+            }
         }
         anchor = null;
+    }
+
+    /**
+     * 关闭锚点上的 BetterModel tracker 注册表（同时清空实体的 modelData 持久化数据）。
+     * 供 despawn 与孤儿清扫共用；BetterModel 不可用或异常时静默忽略。
+     */
+    static void closeTrackers(ArmorStand anchor) {
+        if (anchor == null) {
+            return;
+        }
+        try {
+            if (Bukkit.getPluginManager().isPluginEnabled("BetterModel")) {
+                BetterModel.registry(BukkitAdapter.adapt(anchor)).ifPresent(EntityTrackerRegistry::close);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override

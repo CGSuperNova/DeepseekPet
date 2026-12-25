@@ -28,6 +28,7 @@ import org.buzizi.deepseekpet.interaction.feeding.FeedingManager;
 import org.buzizi.deepseekpet.interaction.gui.DialogGui;
 import org.buzizi.deepseekpet.communication.listener.ChatInputListener;
 import org.buzizi.deepseekpet.avatar.listener.JoinQuitListener;
+import org.buzizi.deepseekpet.avatar.listener.PetOrphanListener;
 import org.buzizi.deepseekpet.interaction.listener.PetInteractListener;
 import org.buzizi.deepseekpet.interaction.listener.PetDamageListener;
 import org.buzizi.deepseekpet.status.StatusContextProvider;
@@ -117,6 +118,7 @@ public final class DeepseekPetCore {
         this.postProcessor = new ReplyPostProcessor(plugin, config);
 
         plugin.getServer().getPluginManager().registerEvents(new JoinQuitListener(this), plugin);
+        plugin.getServer().getPluginManager().registerEvents(new PetOrphanListener(this), plugin);
         plugin.getServer().getPluginManager().registerEvents(new PetInteractListener(this), plugin);
         this.damageListener = new PetDamageListener(this);
         plugin.getServer().getPluginManager().registerEvents(damageListener, plugin);
@@ -171,6 +173,10 @@ public final class DeepseekPetCore {
 
     private void startPetSweeper() {
         Bukkit.getScheduler().runTaskTimer(plugin, () -> pets.sweepInvalid(), 200L, 200L);
+        // 启动后延迟清扫一次：清掉上次异常停机/重启遗留的鲸鱼娘锚点（含 BetterModel 恢复出的模型）
+        Bukkit.getScheduler().runTaskLater(plugin, () -> pets.cleanupOrphans(), 20L);
+        // 低频率兜底清扫（未触发区块加载事件的残留场景）
+        Bukkit.getScheduler().runTaskTimer(plugin, () -> pets.cleanupOrphans(), 6000L, 6000L);
     }
 
     private void startFollowTicker() {

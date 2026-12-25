@@ -1,0 +1,1655 @@
+{
+  "bones": [
+    {
+      "name": "root",
+      "parent": null,
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "parent": "root",
+      "pivot": [
+        0,
+        15,
+        0
+      ]
+    },
+    {
+      "name": "head",
+      "parent": "body",
+      "pivot": [
+        0,
+        22,
+        0
+      ]
+    },
+    {
+      "name": "hair_back",
+      "parent": "head",
+      "pivot": [
+        0,
+        29,
+        -4
+      ]
+    },
+    {
+      "name": "ear_l",
+      "parent": "head",
+      "pivot": [
+        5.4,
+        29,
+        0
+      ]
+    },
+    {
+      "name": "ear_r",
+      "parent": "head",
+      "pivot": [
+        -5.4,
+        29,
+        0
+      ]
+    },
+    {
+      "name": "ahoge",
+      "parent": "head",
+      "pivot": [
+        0,
+        33.4,
+        0
+      ]
+    },
+    {
+      "name": "arm_l",
+      "parent": "body",
+      "pivot": [
+        4.6,
+        20.6,
+        0
+      ]
+    },
+    {
+      "name": "forearm_l",
+      "parent": "arm_l",
+      "pivot": [
+        5.2,
+        15.8,
+        0
+      ]
+    },
+    {
+      "name": "hand_l",
+      "parent": "forearm_l",
+      "pivot": [
+        5.9,
+        12.6,
+        0
+      ]
+    },
+    {
+      "name": "arm_r",
+      "parent": "body",
+      "pivot": [
+        -4.6,
+        20.6,
+        0
+      ]
+    },
+    {
+      "name": "forearm_r",
+      "parent": "arm_r",
+      "pivot": [
+        -5.2,
+        15.8,
+        0
+      ]
+    },
+    {
+      "name": "hand_r",
+      "parent": "forearm_r",
+      "pivot": [
+        -5.9,
+        12.6,
+        0
+      ]
+    },
+    {
+      "name": "skirt",
+      "parent": "body",
+      "pivot": [
+        0,
+        15.2,
+        0
+      ]
+    },
+    {
+      "name": "leg_l",
+      "parent": "body",
+      "pivot": [
+        2.7,
+        9.6,
+        0
+      ]
+    },
+    {
+      "name": "leg_r",
+      "parent": "body",
+      "pivot": [
+        -2.7,
+        9.6,
+        0
+      ]
+    },
+    {
+      "name": "tail",
+      "parent": "body",
+      "pivot": [
+        0,
+        11.0,
+        -3.6
+      ]
+    },
+    {
+      "name": "tail_mid",
+      "parent": "tail",
+      "pivot": [
+        1.8,
+        10.2,
+        -5.6
+      ]
+    },
+    {
+      "name": "tail_fluke",
+      "parent": "tail_mid",
+      "pivot": [
+        4.6,
+        7.0,
+        -7.4
+      ]
+    }
+  ],
+  "collision": {
+    "eye_height": 1.75,
+    "height": 2.25,
+    "width": 0.9
+  },
+  "cubes": [
+    {
+      "bone": "head",
+      "center": [
+        0,
+        27,
+        0
+      ],
+      "faces": {},
+      "material": "skin",
+      "name": "head",
+      "origin": [
+        0,
+        22,
+        0
+      ],
+      "role": "head",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        10,
+        10,
+        10
+      ]
+    },
+    {
+      "bone": "head",
+      "center": [
+        0,
+        31.6,
+        -0.8
+      ],
+      "faces": {},
+      "material": "hair_deep",
+      "name": "hair_top",
+      "origin": [
+        0,
+        22,
+        0
+      ],
+      "role": "hair top",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        11.6,
+        4.4,
+        10.8
+      ]
+    },
+    {
+      "bone": "head",
+      "center": [
+        3.35,
+        30.4,
+        5.5
+      ],
+      "faces": {},
+      "material": "hair_deep",
+      "name": "bang_l",
+      "origin": [
+        0,
+        22,
+        0
+      ],
+      "role": "bang l",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        3.9,
+        3.6,
+        1.5
+      ]
+    },
+    {
+      "bone": "head",
+      "center": [
+        -3.35,
+        30.4,
+        5.5
+      ],
+      "faces": {},
+      "material": "hair_deep",
+      "name": "bang_r",
+      "origin": [
+        0,
+        22,
+        0
+      ],
+      "role": "bang r",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        3.9,
+        3.6,
+        1.5
+      ]
+    },
+    {
+      "bone": "head",
+      "center": [
+        6.0,
+        26.2,
+        1.0
+      ],
+      "faces": {},
+      "material": "hair_mid",
+      "name": "hair_side_l",
+      "origin": [
+        0,
+        22,
+        0
+      ],
+      "role": "hair side l",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        2.2,
+        9.8,
+        5.6
+      ]
+    },
+    {
+      "bone": "head",
+      "center": [
+        -6.0,
+        26.2,
+        1.0
+      ],
+      "faces": {},
+      "material": "hair_mid",
+      "name": "hair_side_r",
+      "origin": [
+        0,
+        22,
+        0
+      ],
+      "role": "hair side r",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        2.2,
+        9.8,
+        5.6
+      ]
+    },
+    {
+      "bone": "hair_back",
+      "center": [
+        0,
+        23.4,
+        -5.8
+      ],
+      "faces": {},
+      "material": "hair_mid",
+      "name": "hair_back",
+      "origin": [
+        0,
+        29,
+        -4
+      ],
+      "role": "hair back",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        11.6,
+        13.6,
+        4.2
+      ]
+    },
+    {
+      "bone": "hair_back",
+      "center": [
+        0,
+        15.6,
+        -5.6
+      ],
+      "faces": {},
+      "material": "hair_cyan",
+      "name": "hair_back_tip",
+      "origin": [
+        0,
+        29,
+        -4
+      ],
+      "role": "hair back tip",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        11.2,
+        4.4,
+        4.0
+      ]
+    },
+    {
+      "bone": "head",
+      "center": [
+        0,
+        32.8,
+        0.4
+      ],
+      "faces": {},
+      "material": "white_cloth",
+      "name": "headband",
+      "origin": [
+        0,
+        22,
+        0
+      ],
+      "role": "headband",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        11.8,
+        1.5,
+        10.6
+      ]
+    },
+    {
+      "bone": "ahoge",
+      "center": [
+        0,
+        35.6,
+        -0.6
+      ],
+      "faces": {},
+      "material": "hair_deep",
+      "name": "ahoge",
+      "origin": [
+        0,
+        33.4,
+        0
+      ],
+      "role": "ahoge",
+      "rotation": [
+        0,
+        0,
+        12
+      ],
+      "size": [
+        1.2,
+        3.2,
+        1.2
+      ]
+    },
+    {
+      "bone": "ear_l",
+      "center": [
+        7.6,
+        28.2,
+        0.2
+      ],
+      "faces": {
+        "down": {
+          "material": "fin_white"
+        }
+      },
+      "material": "fin",
+      "name": "ear_l",
+      "origin": [
+        5.4,
+        29,
+        0
+      ],
+      "role": "ear l",
+      "rotation": [
+        0,
+        0,
+        -22
+      ],
+      "size": [
+        3.6,
+        2.2,
+        4.8
+      ]
+    },
+    {
+      "bone": "ear_r",
+      "center": [
+        -7.6,
+        28.2,
+        0.2
+      ],
+      "faces": {
+        "down": {
+          "material": "fin_white"
+        }
+      },
+      "material": "fin",
+      "name": "ear_r",
+      "origin": [
+        -5.4,
+        29,
+        0
+      ],
+      "role": "ear r",
+      "rotation": [
+        0,
+        0,
+        22
+      ],
+      "size": [
+        3.6,
+        2.2,
+        4.8
+      ]
+    },
+    {
+      "bone": "head",
+      "center": [
+        6.4,
+        30.4,
+        2.2
+      ],
+      "faces": {},
+      "material": "bow_blue",
+      "name": "hair_bow",
+      "origin": [
+        6.4,
+        30.4,
+        2.2
+      ],
+      "role": "hair bow",
+      "rotation": [
+        0,
+        0,
+        12
+      ],
+      "size": [
+        2.2,
+        2.4,
+        2.6
+      ]
+    },
+    {
+      "bone": "body",
+      "center": [
+        0,
+        18.2,
+        0
+      ],
+      "faces": {},
+      "material": "navy",
+      "name": "torso",
+      "origin": [
+        0,
+        15,
+        0
+      ],
+      "role": "torso",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        8.6,
+        6.8,
+        5.6
+      ]
+    },
+    {
+      "bone": "body",
+      "center": [
+        0,
+        21.7,
+        0.2
+      ],
+      "faces": {},
+      "material": "white_cloth",
+      "name": "collar",
+      "origin": [
+        0,
+        15,
+        0
+      ],
+      "role": "collar",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        7.8,
+        1.2,
+        6.0
+      ]
+    },
+    {
+      "bone": "body",
+      "center": [
+        0,
+        20.4,
+        3.1
+      ],
+      "faces": {},
+      "material": "navy_dark",
+      "name": "chest_bow",
+      "origin": [
+        0,
+        15,
+        0
+      ],
+      "role": "chest bow",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        2.8,
+        1.8,
+        1.2
+      ]
+    },
+    {
+      "bone": "body",
+      "center": [
+        0,
+        18.4,
+        3.2
+      ],
+      "faces": {},
+      "material": "white_cloth",
+      "name": "apron_bib",
+      "origin": [
+        0,
+        15,
+        0
+      ],
+      "role": "apron bib",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        4.6,
+        4.4,
+        0.8
+      ]
+    },
+    {
+      "bone": "body",
+      "center": [
+        0,
+        15.5,
+        0.1
+      ],
+      "faces": {},
+      "material": "white_cloth",
+      "name": "waistband",
+      "origin": [
+        0,
+        15,
+        0
+      ],
+      "role": "waistband",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        9.0,
+        1.2,
+        6.2
+      ]
+    },
+    {
+      "bone": "body",
+      "center": [
+        0,
+        12.1,
+        5.1
+      ],
+      "faces": {},
+      "material": "white_cloth",
+      "name": "apron_skirt",
+      "origin": [
+        0,
+        15,
+        0
+      ],
+      "role": "apron skirt",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        6.4,
+        5.4,
+        0.9
+      ]
+    },
+    {
+      "bone": "body",
+      "center": [
+        0,
+        15.8,
+        -3.8
+      ],
+      "faces": {},
+      "material": "white_cloth",
+      "name": "back_bow",
+      "origin": [
+        0,
+        15,
+        0
+      ],
+      "role": "back bow",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        3.4,
+        2.4,
+        1.6
+      ]
+    },
+    {
+      "bone": "skirt",
+      "center": [
+        0,
+        12.1,
+        0.2
+      ],
+      "faces": {},
+      "material": "navy",
+      "name": "skirt",
+      "origin": [
+        0,
+        15.2,
+        0
+      ],
+      "role": "skirt",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        11.6,
+        5.8,
+        9.0
+      ]
+    },
+    {
+      "bone": "skirt",
+      "center": [
+        0,
+        9.1,
+        0.2
+      ],
+      "faces": {},
+      "material": "white_cloth",
+      "name": "skirt_frill",
+      "origin": [
+        0,
+        15.2,
+        0
+      ],
+      "role": "skirt frill",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        12.6,
+        1.6,
+        10.0
+      ]
+    },
+    {
+      "bone": "skirt",
+      "center": [
+        0,
+        10.6,
+        0.2
+      ],
+      "faces": {},
+      "material": "gold",
+      "name": "skirt_trim",
+      "origin": [
+        0,
+        15.2,
+        0
+      ],
+      "role": "skirt trim",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        12.0,
+        0.7,
+        9.4
+      ]
+    },
+    {
+      "bone": "leg_l",
+      "center": [
+        2.7,
+        6.3,
+        0
+      ],
+      "faces": {},
+      "material": "stocking",
+      "name": "leg_l",
+      "origin": [
+        2.7,
+        9.6,
+        0
+      ],
+      "role": "leg l",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        2.9,
+        7.4,
+        3.0
+      ]
+    },
+    {
+      "bone": "leg_l",
+      "center": [
+        2.7,
+        1.3,
+        0.6
+      ],
+      "faces": {},
+      "material": "shoe",
+      "name": "shoe_l",
+      "origin": [
+        2.7,
+        9.6,
+        0
+      ],
+      "role": "shoe l",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        3.2,
+        2.6,
+        4.2
+      ]
+    },
+    {
+      "bone": "leg_r",
+      "center": [
+        -2.7,
+        6.3,
+        0
+      ],
+      "faces": {},
+      "material": "stocking",
+      "name": "leg_r",
+      "origin": [
+        -2.7,
+        9.6,
+        0
+      ],
+      "role": "leg r",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        2.9,
+        7.4,
+        3.0
+      ]
+    },
+    {
+      "bone": "leg_r",
+      "center": [
+        -2.7,
+        1.3,
+        0.6
+      ],
+      "faces": {},
+      "material": "shoe",
+      "name": "shoe_r",
+      "origin": [
+        -2.7,
+        9.6,
+        0
+      ],
+      "role": "shoe r",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        3.2,
+        2.6,
+        4.2
+      ]
+    },
+    {
+      "bone": "arm_l",
+      "center": [
+        5.4,
+        18.2,
+        0
+      ],
+      "faces": {},
+      "material": "navy",
+      "name": "arm_l_upper",
+      "origin": [
+        4.6,
+        20.6,
+        0
+      ],
+      "role": "arm l upper",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        2.8,
+        4.8,
+        3.0
+      ]
+    },
+    {
+      "bone": "forearm_l",
+      "center": [
+        5.8,
+        14.6,
+        0.2
+      ],
+      "faces": {},
+      "material": "navy",
+      "name": "arm_l_fore",
+      "origin": [
+        5.2,
+        15.8,
+        0
+      ],
+      "role": "arm l fore",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        2.6,
+        4.6,
+        2.8
+      ]
+    },
+    {
+      "bone": "forearm_l",
+      "center": [
+        5.9,
+        12.5,
+        0.2
+      ],
+      "faces": {},
+      "material": "white_cloth",
+      "name": "cuff_l",
+      "origin": [
+        5.2,
+        15.8,
+        0
+      ],
+      "role": "cuff l",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        3.0,
+        1.6,
+        3.2
+      ]
+    },
+    {
+      "bone": "hand_l",
+      "center": [
+        5.9,
+        11.0,
+        0.3
+      ],
+      "faces": {},
+      "material": "skin",
+      "name": "hand_l",
+      "origin": [
+        5.9,
+        12.6,
+        0
+      ],
+      "role": "hand l",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        2.3,
+        2.2,
+        2.5
+      ]
+    },
+    {
+      "bone": "arm_r",
+      "center": [
+        -5.4,
+        18.2,
+        0
+      ],
+      "faces": {},
+      "material": "navy",
+      "name": "arm_r_upper",
+      "origin": [
+        -4.6,
+        20.6,
+        0
+      ],
+      "role": "arm r upper",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        2.8,
+        4.8,
+        3.0
+      ]
+    },
+    {
+      "bone": "forearm_r",
+      "center": [
+        -5.8,
+        14.6,
+        0.2
+      ],
+      "faces": {},
+      "material": "navy",
+      "name": "arm_r_fore",
+      "origin": [
+        -5.2,
+        15.8,
+        0
+      ],
+      "role": "arm r fore",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        2.6,
+        4.6,
+        2.8
+      ]
+    },
+    {
+      "bone": "forearm_r",
+      "center": [
+        -5.9,
+        12.5,
+        0.2
+      ],
+      "faces": {},
+      "material": "white_cloth",
+      "name": "cuff_r",
+      "origin": [
+        -5.2,
+        15.8,
+        0
+      ],
+      "role": "cuff r",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        3.0,
+        1.6,
+        3.2
+      ]
+    },
+    {
+      "bone": "hand_r",
+      "center": [
+        -5.9,
+        11.0,
+        0.3
+      ],
+      "faces": {},
+      "material": "skin",
+      "name": "hand_r",
+      "origin": [
+        -5.9,
+        12.6,
+        0
+      ],
+      "role": "hand r",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        2.3,
+        2.2,
+        2.5
+      ]
+    },
+    {
+      "bone": "tail",
+      "center": [
+        0.6,
+        10.4,
+        -4.8
+      ],
+      "faces": {},
+      "material": "tail_navy",
+      "name": "tail_base",
+      "origin": [
+        0,
+        11.0,
+        -3.6
+      ],
+      "role": "tail base",
+      "rotation": [
+        -25,
+        0,
+        -5
+      ],
+      "size": [
+        3.2,
+        4.2,
+        3.6
+      ]
+    },
+    {
+      "bone": "tail_mid",
+      "center": [
+        3.0,
+        7.6,
+        -6.6
+      ],
+      "faces": {},
+      "material": "tail_navy",
+      "name": "tail_mid",
+      "origin": [
+        1.8,
+        10.2,
+        -5.6
+      ],
+      "role": "tail mid",
+      "rotation": [
+        -30,
+        0,
+        -25
+      ],
+      "size": [
+        2.8,
+        4.0,
+        2.8
+      ]
+    },
+    {
+      "bone": "tail_fluke",
+      "center": [
+        6.8,
+        8.2,
+        -7.6
+      ],
+      "faces": {},
+      "material": "tail_navy",
+      "name": "fluke_l",
+      "origin": [
+        4.6,
+        7.0,
+        -7.4
+      ],
+      "role": "fluke l",
+      "rotation": [
+        0,
+        0,
+        30
+      ],
+      "size": [
+        5.0,
+        1.8,
+        2.2
+      ]
+    },
+    {
+      "bone": "tail_fluke",
+      "center": [
+        6.8,
+        5.8,
+        -7.6
+      ],
+      "faces": {},
+      "material": "tail_navy",
+      "name": "fluke_r",
+      "origin": [
+        4.6,
+        7.0,
+        -7.4
+      ],
+      "role": "fluke r",
+      "rotation": [
+        0,
+        0,
+        -30
+      ],
+      "size": [
+        5.0,
+        1.8,
+        2.2
+      ]
+    }
+  ],
+  "id": "whalechan",
+  "landmarks": [
+    {
+      "center_color": "#14306e",
+      "center_uv": [
+        0.32,
+        0.45
+      ],
+      "color": "#14306e",
+      "cube": "head",
+      "face": "south",
+      "name": "eye_l_dark",
+      "size": [
+        5,
+        6
+      ]
+    },
+    {
+      "center_color": "#7ed8f8",
+      "center_uv": [
+        0.32,
+        0.47
+      ],
+      "color": "#2f7fe0",
+      "cube": "head",
+      "face": "south",
+      "name": "eye_l_blue",
+      "size": [
+        3,
+        4
+      ]
+    },
+    {
+      "center_color": "#c8f4ff",
+      "center_uv": [
+        0.32,
+        0.41
+      ],
+      "color": "#7ed8f8",
+      "cube": "head",
+      "face": "south",
+      "name": "eye_l_light",
+      "size": [
+        2,
+        2
+      ]
+    },
+    {
+      "center_color": "#ffffff",
+      "center_uv": [
+        0.27,
+        0.39
+      ],
+      "color": "#ffffff",
+      "cube": "head",
+      "face": "south",
+      "name": "eye_l_glint",
+      "size": [
+        1,
+        1
+      ]
+    },
+    {
+      "center_color": "#14306e",
+      "center_uv": [
+        0.68,
+        0.45
+      ],
+      "color": "#14306e",
+      "cube": "head",
+      "face": "south",
+      "name": "eye_r_dark",
+      "size": [
+        5,
+        6
+      ]
+    },
+    {
+      "center_color": "#7ed8f8",
+      "center_uv": [
+        0.68,
+        0.47
+      ],
+      "color": "#2f7fe0",
+      "cube": "head",
+      "face": "south",
+      "name": "eye_r_blue",
+      "size": [
+        3,
+        4
+      ]
+    },
+    {
+      "center_color": "#c8f4ff",
+      "center_uv": [
+        0.68,
+        0.41
+      ],
+      "color": "#7ed8f8",
+      "cube": "head",
+      "face": "south",
+      "name": "eye_r_light",
+      "size": [
+        2,
+        2
+      ]
+    },
+    {
+      "center_color": "#ffffff",
+      "center_uv": [
+        0.73,
+        0.39
+      ],
+      "color": "#ffffff",
+      "cube": "head",
+      "face": "south",
+      "name": "eye_r_glint",
+      "size": [
+        1,
+        1
+      ]
+    },
+    {
+      "center_color": "#f4a9b0",
+      "center_uv": [
+        0.21,
+        0.74
+      ],
+      "color": "#f4a9b0",
+      "cube": "head",
+      "face": "south",
+      "name": "blush_l",
+      "size": [
+        3,
+        1
+      ]
+    },
+    {
+      "center_color": "#f4a9b0",
+      "center_uv": [
+        0.79,
+        0.74
+      ],
+      "color": "#f4a9b0",
+      "cube": "head",
+      "face": "south",
+      "name": "blush_r",
+      "size": [
+        3,
+        1
+      ]
+    },
+    {
+      "center_color": "#b2515a",
+      "center_uv": [
+        0.5,
+        0.68
+      ],
+      "color": "#b2515a",
+      "cube": "head",
+      "face": "south",
+      "name": "mouth",
+      "size": [
+        2,
+        1
+      ]
+    },
+    {
+      "center_color": "#f3db8d",
+      "center_uv": [
+        0.86,
+        0.6
+      ],
+      "color": "#c9a24b",
+      "cube": "skirt",
+      "face": "south",
+      "name": "skirt_bow_l",
+      "size": [
+        4,
+        3
+      ]
+    },
+    {
+      "center_color": "#f3db8d",
+      "center_uv": [
+        0.14,
+        0.6
+      ],
+      "color": "#c9a24b",
+      "cube": "skirt",
+      "face": "south",
+      "name": "skirt_bow_r",
+      "size": [
+        4,
+        3
+      ]
+    },
+    {
+      "center_color": "#3f93ee",
+      "center_uv": [
+        0.52,
+        0.45
+      ],
+      "color": "#2f7fe0",
+      "cube": "apron_skirt",
+      "face": "south",
+      "name": "whale_body",
+      "size": [
+        5,
+        3
+      ]
+    },
+    {
+      "center_color": "#2f7fe0",
+      "center_uv": [
+        0.73,
+        0.39
+      ],
+      "color": "#2f7fe0",
+      "cube": "apron_skirt",
+      "face": "south",
+      "name": "whale_tail",
+      "size": [
+        2,
+        2
+      ]
+    },
+    {
+      "center_color": "#ffffff",
+      "center_uv": [
+        0.45,
+        0.43
+      ],
+      "color": "#ffffff",
+      "cube": "apron_skirt",
+      "face": "south",
+      "name": "whale_eye",
+      "size": [
+        1,
+        1
+      ]
+    },
+    {
+      "center_color": "#2f7fe0",
+      "center_uv": [
+        0.5,
+        0.27
+      ],
+      "color": "#2f7fe0",
+      "cube": "apron_skirt",
+      "face": "south",
+      "name": "whale_spout",
+      "size": [
+        1,
+        1
+      ]
+    }
+  ],
+  "materials": {
+    "bow_blue": {
+      "base": "#3aa7e0",
+      "highlight": "#a6e4ff",
+      "pattern": "solid",
+      "pattern_scale": 4,
+      "shade": "#1f6fae"
+    },
+    "fin": {
+      "base": "#1a2d63",
+      "highlight": "#2f4f99",
+      "pattern": "dither",
+      "pattern_scale": 6,
+      "shade": "#0d1940"
+    },
+    "fin_white": {
+      "base": "#e9f0fb",
+      "highlight": "#ffffff",
+      "pattern": "solid",
+      "pattern_scale": 4,
+      "shade": "#c2cfe7"
+    },
+    "gold": {
+      "base": "#c9a24b",
+      "highlight": "#f3db8d",
+      "pattern": "dither",
+      "pattern_scale": 3,
+      "shade": "#8f6e27"
+    },
+    "hair_cyan": {
+      "base": "#49c0e2",
+      "highlight": "#a5ecfc",
+      "pattern": "gradient",
+      "pattern_scale": 5,
+      "shade": "#2c93b6"
+    },
+    "hair_deep": {
+      "base": "#1b3a80",
+      "highlight": "#2e5fb8",
+      "pattern": "dither",
+      "pattern_scale": 6,
+      "shade": "#0f2452"
+    },
+    "hair_mid": {
+      "base": "#2f63cf",
+      "highlight": "#5b97ea",
+      "pattern": "gradient",
+      "pattern_scale": 5,
+      "shade": "#1d3f8c"
+    },
+    "navy": {
+      "base": "#1a2d63",
+      "highlight": "#2f4f99",
+      "pattern": "dither",
+      "pattern_scale": 6,
+      "shade": "#0d1940"
+    },
+    "navy_dark": {
+      "base": "#121e47",
+      "highlight": "#223b7c",
+      "pattern": "solid",
+      "pattern_scale": 4,
+      "shade": "#0a1028"
+    },
+    "shoe": {
+      "base": "#16275c",
+      "highlight": "#2c4f99",
+      "pattern": "solid",
+      "pattern_scale": 4,
+      "shade": "#0b1533"
+    },
+    "skin": {
+      "base": "#f8dccb",
+      "highlight": "#fff2e8",
+      "pattern": "solid",
+      "pattern_scale": 4,
+      "shade": "#eec0a8"
+    },
+    "stocking": {
+      "base": "#f3f3f9",
+      "highlight": "#ffffff",
+      "pattern": "solid",
+      "pattern_scale": 4,
+      "shade": "#cdd2e2"
+    },
+    "tail_navy": {
+      "base": "#1c3878",
+      "highlight": "#3563b8",
+      "pattern": "gradient",
+      "pattern_scale": 5,
+      "shade": "#0f2150"
+    },
+    "white_cloth": {
+      "base": "#f8f8fc",
+      "highlight": "#ffffff",
+      "pattern": "solid",
+      "pattern_scale": 4,
+      "shade": "#d3d9e8"
+    }
+  },
+  "quality_contract": {
+    "complexity": "complex",
+    "identity_features": [
+      "long blue hair fading to cyan tips",
+      "big blue anime eyes",
+      "white frilled maid headband with ahoge",
+      "whale-fin ears on both sides of the head",
+      "blue hair bow on the left side",
+      "navy maid dress with white apron and whale emblem",
+      "gold skirt trim and gold bows",
+      "white stockings and navy shoes",
+      "navy whale tail with fluke"
+    ],
+    "required_views": [
+      "front",
+      "back",
+      "left",
+      "right",
+      "isometric"
+    ],
+    "review_targets": [
+      "silhouette",
+      "face",
+      "joints",
+      "texture"
+    ],
+    "target_cuboids": [
+      30,
+      45
+    ]
+  },
+  "reference": {
+    "height": 1024,
+    "image": "whalechan.reference.webp",
+    "sha256": "e27638afe71cbc7edfa770b2f21201b627c7fb10f92d532a91f5e99563d24824",
+    "width": 1024
+  },
+  "schema_version": 1,
+  "subject": {
+    "description": "A chibi whale-girl (Whale-chan) in a navy-and-white maid dress with a white apron, long blue hair fading to cyan, whale-fin ears, a white frilled headband, an ahoge, a blue hair bow, white stockings, navy shoes and a whale tail behind her",
+    "symmetry": "bilateral",
+    "type": "character",
+    "uncertainties": [
+      "The back of the hair and the far side of the tail are inferred from the front reference",
+      "The skirt is approximated by one flared cuboid plus a frill and a gold trim band",
+      "Hair strand volume is approximated by broad cuboids rather than individual strands"
+    ]
+  },
+  "texture": {
+    "atlas_size": 256,
+    "density": 2,
+    "gutter": 2,
+    "palette_size": 32
+  }
+}

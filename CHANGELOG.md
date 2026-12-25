@@ -41,9 +41,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   对话页区分鲸鱼娘（青）与玩家（白）消息，全部文案接入多语言。
 - 付费版 `deepseekpet-premium/` 改为私有模块：加入 `.gitignore`，不再推送到公开仓库；
   本地构建需显式激活 `-Ppremium` profile。
+- **重制鲸鱼娘模型**（按 `deepseek-whalechan` 视觉标准，用 `img2blockbench` Route 2 生成）：
+  `model/whalechan.bbmodel` 由 12 个方块升级为 **39 个方块 / 19 根骨骼 / 512×512 像素贴图**，
+  含蓝发渐变+发尾青、呆毛、白色女仆头饰、鲸鳍耳、左侧蓝蝴蝶结、大号蓝眼+腮红、
+  深蓝女仆裙+白围裙（鲸鱼徽章）+金色裙饰、白袜+深蓝鞋、V 形鲸尾。
+  模型正面朝北（-Z）以适配 BetterModel 的 `invertXZ`；`model.float-text-height` 默认 1.8 → 2.5。
+  生成规格与流程见 `model/EXPORT.md` 与 `model/img2blockbench/`（`model-spec.json` 39 cubes / 17 landmarks，audit 0 错误）。
 
 ### Fixed
 
+- 修复服务器重启 / 异常停机后鲸鱼娘模型残留（紫黑缺失纹理方块 + 残留名字标签）：
+  - `PetManager.despawnAll()` 原先先 `pets.clear()` 再遍历实时 `values()` 视图导致**一个都没回收**，现改为 `List.copyOf` 快照；
+  - 锚点实体写入 `deepseekpet:pet_anchor` PDC 归属标记，`BetterModelPetBody.despawn()` 改为 `tracker.close()` 关闭 tracker 并由 `EntityTrackerRegistry#close()` 清空实体 `modelData`，避免重启后被 BetterModel 自动恢复；
+  - 新增孤儿锚点清扫：启动延迟 20 tick + `EntitiesLoadEvent` 区块加载 + 每 5 分钟兜底 + 生成前按玩家清扫，统一关闭 tracker、清除标记并移除残留实体；
+  - `sweepInvalid()` 移除失效记录前补调 `pet.despawn()`。
 - 修复 `ChatService.available()` 空实现：现在会真实探测 RAG `/health` 或直连大模型是否已配置。
 - 修复 premium `PlayerInfoFeature.onDisable()` 空操作：新增 `PlayerContextBuilder.unregister()`，
   卸载时清理注册的 context provider，避免热重载 / 反复启停累积重复读取器。

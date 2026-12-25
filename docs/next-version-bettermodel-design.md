@@ -193,6 +193,13 @@ plugins/BetterModel/models/whalechan.bbmodel
 
 （BetterModel 自动生成资源包并分发，客户端无需装模组。）
 
+> **贴图必须内嵌 `source`**：`textures[].source` 需是 `data:image/png;base64,...` 形式。
+> BetterModel 的 `ModelTexture.toBlueprint()` 执行 `Base64.getDecoder().decode(source().substring(source().indexOf(',') + 1))`，
+> 缺失 `source` 会加载失败：`Cannot invoke "String.indexOf(int)" because ... ModelTexture.source() is null`。
+> 本仓库 `model/whalechan.bbmodel` 已内嵌；替换贴图后运行 `python model/embed-texture.py` 刷新。
+> 另：`meta.format_version` 走 `Semver.coerce(...).getMajor()` 判断 Blockbench 格式（4.x 走 legacy 坐标转换）；
+> `outliner` 的 `children` 用元素 `uuid` 字符串引用，`elements[].type` 支持 `cube`/`mesh`/`locator`/`null_object`。
+
 ### 4.2 命名骨骼要求
 
 为让 Hitbox 与动画稳定可用，`.bbmodel` 需约定骨骼命名（设计约定，美术按此制作）：

@@ -1,0 +1,52 @@
+{
+  "artifacts": [
+    {
+      "bytes": 27525,
+      "path": "whalechan.model-spec.json",
+      "sha256": "7da5171692f8284410506ffe38f840a5ceeec1c6c3a4b0b4126e68cf40d23955"
+    },
+    {
+      "bytes": 4368,
+      "path": "whalechan.png",
+      "sha256": "bd3e0d08e7eafe537035f49f06843a13a7ae9b83788dd5241abf9fe49863d544"
+    },
+    {
+      "bytes": 78824,
+      "path": "whalechan.bbmodel",
+      "sha256": "d8445d64246452a0df534cf0c275ce121bac4cc291f055da8f36fc49db883bc2"
+    },
+    {
+      "bytes": 81403,
+      "path": "whalechan.geo.json",
+      "sha256": "529899947c3f1315a586f808277f5dfb3149d5f21fb428403b7252ed3eb26750"
+    },
+    {
+      "bytes": 167,
+      "path": "whalechan.audit.json",
+      "sha256": "aff280965d220152feb27f8d13b549bf4cda2a8ae682e9744cad4c05b01f5055"
+    },
+    {
+      "bytes": 96320,
+      "path": "whalechan.reference.webp",
+      "sha256": "e27638afe71cbc7edfa770b2f21201b627c7fb10f92d532a91f5e99563d24824"
+    }
+  ],
+  "collision": {
+    "eye_height": 1.75,
+    "height": 2.25,
+    "width": 0.9
+  },
+  "generator": {
+    "lane": "direct",
+    "name": "img2blockbench",
+    "version": "0.1.0"
+  },
+  "model_id": "whalechan",
+  "reference": {
+    "height": 1024,
+    "image": "whalechan.reference.webp",
+    "sha256": "e27638afe71cbc7edfa770b2f21201b627c7fb10f92d532a91f5e99563d24824",
+    "width": 1024
+  },
+  "schema_version": 1
+}

@@ -60,6 +60,8 @@ public final class ArmorStandBody implements PetBody {
             as.setChestplate(leather(Material.LEATHER_CHESTPLATE));
             as.setLeggings(leather(Material.LEATHER_LEGGINGS));
             as.setBoots(leather(Material.LEATHER_BOOTS));
+            // 归属标记：用于重启/区块重载后识别并清扫残留锚点
+            PetAnchorTag.mark(as, owner.getUniqueId());
         });
         return stand != null;
     }

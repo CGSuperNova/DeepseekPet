@@ -62,7 +62,8 @@ model:
   bettermodel-id: "whalechan"
   # 头顶悬浮字相对锚点实体的 Y 轴偏移（格）。锚点是不可见盔甲架（高度约 0），
   # 需显式给定近似头顶高度，避免悬浮字贴地。
-  float-text-height: 1.8
+  # 当前 whalechan.bbmodel 约 2.3 格高（含呆毛），留一点余量取 2.5。
+  float-text-height: 2.5
   # 参与交互命中的骨骼名列表；留空则回退到「锚点实体右键」交互
   hitbox-bones: []
   # 逻辑动作 → .bbmodel 动画名映射；缺失/留空表示该动作不播放动画（静默降级）

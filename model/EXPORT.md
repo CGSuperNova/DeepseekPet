@@ -1,62 +1,93 @@
-# 鲸鱼娘 3D 模型 · 导入指南
+# 鲸鱼娘 3D 模型 · 生成与导入指南
 
-本目录包含鲸鱼娘的 **Minecraft 风格方块模型**（BlockBench 源文件）与基础贴图。
+本目录包含鲸鱼娘的 **Minecraft 风格方块模型**（Blockbench 源文件）、像素贴图与生成流程。
 
-- `whalechan.bbmodel` — BlockBench 模型源文件（可用 BlockBench 打开编辑）
-- `whalechan.png` — 64×64 基础贴图（分区着色，可替换成精细像素画）
-- `generate-texture.ps1` — 重新生成基础贴图的脚本（PowerShell 执行）
+- `whalechan.bbmodel` — Blockbench 模型源文件（39 个方块 / 19 根骨骼，正面朝北 -Z）
+- `whalechan.png` — 512×512 像素贴图（`img2blockbench` 按材质自动生成）
+- `whalechan-preview.png` — 参考图 vs 模型渲染对比图
+- `embed-texture.py` — 把 png 以 base64 写入 bbmodel 的 textures[].source（并补齐宽高）
+- `img2blockbench/` — 生成流程：`reference.webp`（参考图）、`model-spec.json`（模型规格）、
+  `build_spec.py`（规格生成脚本）、`finalize_model.py`（转为 BetterModel 可用模型）、
+  `render_preview.py`（渲染预览）、`build/`（img2blockbench 构建产物）、`renders_final/`（最终渲染）
+- `generate-texture.ps1` — 旧版 64×64 纯色贴图脚本（已废弃，仅留档）
 
-## 设计说明
+## 视觉标准（来自 deepseek-whalechan）
 
-按 deepseek-whalechan 的「鲸鱼娘」角色卡，模型采用默认 **semi-chibi（约 2.5 头身）** 方块比例：
+| 部位 | 设计 |
+|---|---|
+| 头发 | 深海蓝 → 中层蓝 → 发尾青的渐变长发；两侧垂发 + 后长发；齐刘海分缝 |
+| 头部装饰 | 白色荷叶边女仆头饰、头顶呆毛、左侧蓝色蝴蝶结 |
+| 鳍耳 | 头两侧的鲸类鳍耳（深蓝，下侧白） |
+| 脸 | 大号蓝色渐变眼睛（深蓝描边/亮蓝虹膜/高光）、腮红、小嘴 |
+| 服装 | 深蓝女仆裙 + 白色围裙（带鲸鱼徽章）+ 白色领口/腰封 + 深蓝蝴蝶结 + 金色裙边与金色蝴蝶结 |
+| 手臂 | 深蓝长袖 + 白色袖口 + 肤色手 |
+| 腿脚 | 白色长袜 + 深蓝玛丽珍鞋 |
+| 鲸尾 | 身后深蓝鲸尾，尾鳍呈 V 形 |
 
-| 部件 | 说明 | 颜色 |
-|---|---|---|
-| 头部 | 白发 + 蓝光大眼 + 呆毛 | 白 / 蓝眼 |
-| 鳍耳 | 头两侧的鲸类鳍耳 | 蓝 |
-| 身体 | 萌系女仆装（白围裙） | 深蓝 / 白 |
-| 手臂 / 腿 | 女仆装袖子 / 白袜 | 白 |
-| 鲸尾 | 身后的鲸鱼尾鳍 | 蓝 |
+配色：深海蓝 `#1a2d63`、中层蓝 `#2f63cf`、发尾青 `#49c0e2`、围裙白 `#f8f8fc`、
+装饰金 `#c9a24b`、肤色 `#f8dccb`。
 
-模型采用骨骼（bone）分组：`head` / `body` / `left_arm` / `right_arm` /
-`left_leg` / `right_leg` / `tail`，方便后续在 BlockBench 里加行走、坐下等动画。
+## 骨骼结构（19 根）
 
-## 导入 ItemsAdder 的步骤（需要 BlockBench 桌面版）
+```
+root
+└─ body
+   ├─ head ─┬─ hair_back        (长发/发尾)
+   │        ├─ ear_l / ear_r    (鳍耳，可摆动)
+   │        └─ ahoge            (呆毛)
+   ├─ arm_l → forearm_l → hand_l      arm_r → forearm_r → hand_r
+   ├─ skirt                    (裙子/裙边/金边)
+   ├─ leg_l / leg_r            (袜子 + 鞋)
+   └─ tail → tail_mid → tail_fluke    (鲸尾，尾鳍两瓣)
+```
 
-> 模型最终要导出成 ItemsAdder 的 `.iaentitymodel` 格式。该格式由
-> 「ItemsAdder Entity」扩展生成，无法脱离 BlockBench 手工编写，因此
-> 请按下面步骤在 BlockBench 中导出一次。
+> 骨骼名可自由用于动画；`config.yml` 的 `model.hitbox-bones` 留空时交互回退到
+> 「锚点实体右键」，不依赖特定骨骼名。动画名 `idle` / `walk` / `pat` / `hug`
+> 对应 `model.animations.*`，当前模型未内置动画（缺失时静默降级）。
 
-1. **安装 BlockBench**（≥ 4.1.5）：https://www.blockbench.net/ （请用桌面版，不要用网页版）
-2. **安装 ItemsAdder 扩展**：https://github.com/ItemsAdder/itemsadder-blockbench-releases/releases
-   （解压后按扩展说明放入 BlockBench 的 plugins 目录）
-3. 用 BlockBench 打开 `whalechan.bbmodel`。
-   - 若贴图未自动关联，手动把 `whalechan.png` 导入为该模型的纹理。
-4. 点击菜单 **File → Convert Project**，格式选择 **`ItemsAdder Entity Model`**，确认。
-5. 在「ItemsAdder」标签页点 **Settings**：
-   - 命名空间（namespace）设为 `whalechan`；
-   - 模型缩放模式保持默认（或按需调整）。
-6. 点 **ItemsAdder → Export**，得到 `.iaentitymodel` 文件。
-7. 把导出的 `.iaentitymodel` 和 `whalechan.png` 放进服务器
-   `plugins/ItemsAdder/contents/whalechan/entity/whalechan/` 目录：
+## 方向说明（重要）
+
+`img2blockbench` 以 **+Z（south）为正面** 输出；而 BetterModel 会把 Blockbench 模型
+做 `invertXZ()`（Blockbench 实体模型正面为 **-Z / north**）。因此
+`img2blockbench/finalize_model.py` 会把模型绕 Y 轴旋转 180°（同时镜像各面 UV），
+最终 `model/whalechan.bbmodel` 的**正面在 -Z 一侧**，可直接被 BetterModel 正确渲染。
+贴图分辨率 512×512，模型的 `resolution` 与 `textures[]` 的 `width/height/uv_width/uv_height` 均已写好。
+
+## 重新生成（img2blockbench）
+
+```bash
+cd model/img2blockbench
+py build_spec.py                         # 写出 model-spec.json（39 cubes / 19 bones / 17 landmarks）
+py ../.dsh/.../img2blockbench.py validate model-spec.json --strict
+py ../.dsh/.../img2blockbench.py build model-spec.json --output build
+py finalize_model.py                     # 旋转 180° + 写贴图字段 → model/whalechan.bbmodel + png
+py render_preview.py ../../model/whalechan.bbmodel renders_final   # 渲染正/侧/背/等距视图
+```
+
+`img2blockbench.py` 位于 `.dsh/skills/img2blockbench/skill/img2blockbench/scripts/`。
+规格里的方块（位置/尺寸/材质/面部标记）都在 `build_spec.py` 里，改完重新构建即可。
+
+## 导入 BetterModel 的步骤
+
+1. 把 `model/whalechan.bbmodel` 复制到服务器 `plugins/BetterModel/models/whalechan.bbmodel`
+   （文件名即模型 id，对应 `config.yml` 的 `model.bettermodel-id: whalechan`）。
+2. **贴图必须内嵌为 base64 dataURI**（BetterModel 的 `ModelTexture.toBlueprint()` 要求）。
+   本仓库的 bbmodel 已写入 `source`（`data:image/png;base64,...`）。
+   替换 `whalechan.png` 后执行：
+   ```bash
+   python model/embed-texture.py        # 重新把 png 编码写入 bbmodel 的 source 与宽高
    ```
-   plugins/ItemsAdder/contents/whalechan/
-   ├── configs/whalechan.yml          # 本仓库 itemsadder-content/whalechan/configs/whalechan.yml
-   └── entity/whalechan/
-       ├── whalechan.iaentitymodel    # 第 6 步导出
-       └── whalechan.png              # 本仓库贴图
-   ```
-8. 服务器内执行 `/iazip`（或 `/iareload`）重新生成资源包并重载。
+3. 服务器内重载：`/bettermodel reload`，再 `/dp reload`（或 `/dp hide` → `/dp show` 重新生成鲸鱼娘）。
+4. 相关配置在 `plugins/DeepseekPet/config.yml` 的 `model:` 段：
+   `provider`（bettermodel / fallback）、`bettermodel-id`、`float-text-height`、
+   `hitbox-bones`、`animations`（idle / walk / pat / hug）。
+   新模型约 2.3 格高，`float-text-height` 默认已调到 `2.5`（旧服务器请手动改或删 config 重新生成）。
+5. 动画：在 Blockbench 里为骨骼加 `idle` / `walk` / `pat` / `hug` 动画后保存导出，
+   动画名与 `model.animations.*` 对应即可；缺失动画时静默降级。
+6. 模型缺失 / BetterModel 未安装 / 加载失败时，插件自动回退到原版盔甲架兜底。
 
-> 本仓库 `itemsadder-content/whalechan/` 已经按上述结构放好了
-> `configs/whalechan.yml`、贴图与 `.bbmodel`，你只需把第 6 步导出的
-> `.iaentitymodel` 补进去即可。
+## 旧版 ItemsAdder 说明（已废弃）
 
-## 后续美化建议
-
-- 把 `whalechan.png` 替换成精细的像素画（保持 64×64 或按需放大 UV）；
-- 在 BlockBench 中为骨骼添加 `walk` / `idle` / `sit` 等动画，让鲸鱼娘更生动；
-- （Premium 喂食）可额外添加 `eat`（进食）/ `pat_belly`（拍拍肚子）等动画，
-  然后在 `plugins/DeepseekPet/feeding/foods.yml` 里为食物配置 `animation` / `after-animation`，
-  插件会在喂食时自动播放；
-- 保持方块（voxel）风格，遵循 Minecraft 风格指南。
+早期版本使用 ItemsAdder 实体（`itemsadder-content/whalechan/`）。该目录仍保留一份同步的
+`whalechan.bbmodel` / `whalechan.png`，但当前渲染层已统一为 BetterModel，无需再导出
+`.iaentitymodel`。
