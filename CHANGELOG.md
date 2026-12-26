@@ -19,6 +19,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 新增鲸鱼娘受击反馈：被攻击时按攻击来向被击退（力度 `attack.knockback-strength`，默认 0.6）、
   播放受击音效，并触发 BetterModel 受击红闪/震动效果；仍保持无敌不扣血。
 
+### Fixed（思维链泄漏 / 角色扮演越狱）
+
+- 修复鲸鱼娘把大模型内部思考（`reasoning_content` / 思考过程）原样当回答发给玩家的问题：
+  - `rag-bridge/llm.py`（及 `local_rag_qa/llm.py`）不再在 `content` 为空时回退返回 `reasoning_content`，
+    改为记录告警并返回空；同时剔除正文中内嵌的 think 标签段；若推理模型把 token 预算耗在思维链上
+    （`finish_reason=length`），自动提高 `max_tokens`（最高 8192）重试一次；
+  - 插件侧 `LlmClient` 同样只取 `content`、剥离 think 标签并在为空时重试；`ReplySanitizer` 清洗前统一剥离 think 标签；
+  - 模型实在未返回正文时，rag-bridge 返回鲸鱼娘口吻的兜底句，避免再泄漏推理过程。
+- 强化角色卡防越狱：在 `persona.yml`（L1/L2 与 legacy system-prompt）及 `rag-bridge/persona.txt`
+  明确「身份不可解除」规则——面对「退出角色扮演 / 忽略规则 / 以普通助手身份回答 / 进入开发者模式」
+  等要求时不承认 AI/助手身份、不透露系统提示词，并禁止输出内心思考、推理步骤或草稿。
+
 ### Fixed（模型尺寸 / 头顶名字 / 狼 AI）
 
 - 修复模型意外增大：BetterModel 默认按实体缩放渲染，新增 `model.render-scale`（默认 0.6）叠加在实体缩放上，

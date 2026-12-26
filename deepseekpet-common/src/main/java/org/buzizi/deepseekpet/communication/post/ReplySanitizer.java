@@ -3,6 +3,7 @@ package org.buzizi.deepseekpet.communication.post;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * 颜色净化：只放行白名单内的 {@code &} 代码，移除无效组合、
@@ -18,6 +19,12 @@ public final class ReplySanitizer {
     // 答疑模式：更保守的颜色白名单（次要信息/关键提醒/正文 + 加粗）
     private static final Set<Character> QA = Set.of('7', 'e', 'f', 'l', 'r');
 
+    /** 模型偶尔把思考过程包在 think 标签里输出，这里统一剥离。 */
+    private static final Pattern THINK_BLOCK = Pattern.compile("<think(?:ing)?>.*?</think(?:ing)?>",
+            Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+    private static final Pattern THINK_OPEN = Pattern.compile("<think(?:ing)?>.*",
+            Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+
     private final JavaPlugin plugin;
 
     public ReplySanitizer(JavaPlugin plugin) {
@@ -29,13 +36,14 @@ public final class ReplySanitizer {
         if (raw == null) {
             return "";
         }
+        String source = stripThinking(raw);
         Set<Character> allowed = qa ? QA : FULL;
-        StringBuilder out = new StringBuilder(raw.length());
+        StringBuilder out = new StringBuilder(source.length());
         int kLeft = -1;
-        for (int i = 0; i < raw.length(); i++) {
-            char c = raw.charAt(i);
-            if (c == '&' && i + 1 < raw.length()) {
-                char next = Character.toLowerCase(raw.charAt(i + 1));
+        for (int i = 0; i < source.length(); i++) {
+            char c = source.charAt(i);
+            if (c == '&' && i + 1 < source.length()) {
+                char next = Character.toLowerCase(source.charAt(i + 1));
                 if (allowed.contains(next)) {
                     out.append('&').append(next);
                     if (next == 'k') {
@@ -62,5 +70,15 @@ public final class ReplySanitizer {
             result = result.substring(0, result.length() - 1);
         }
         return result;
+    }
+
+    /** 剥离完整 think 块与未闭合的 think 段。 */
+    private static String stripThinking(String raw) {
+        if (raw == null || raw.isEmpty()) {
+            return "";
+        }
+        String cleaned = THINK_BLOCK.matcher(raw).replaceAll("");
+        cleaned = THINK_OPEN.matcher(cleaned).replaceAll("");
+        return cleaned;
     }
 }
