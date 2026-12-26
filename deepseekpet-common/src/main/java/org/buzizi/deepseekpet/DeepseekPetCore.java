@@ -182,8 +182,25 @@ public final class DeepseekPetCore {
     }
 
     private void startFollowTicker() {
-        // 每 10 tick 驱动一次跟随逻辑（BetterModel 锚点 / 盔甲架兜底均为传送跟随）
-        Bukkit.getScheduler().runTaskTimer(plugin, () -> pets.tickFollow(), 10L, 10L);
+        // 每 10 tick 驱动一次跟随逻辑，并同步头顶状态悬浮字（心情值 / 饥饿值实时刷新）
+        Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            refreshPetStatuses();
+            pets.tickFollow();
+        }, 10L, 10L);
+    }
+
+    /** 把当前心情值 / 饥饿值同步到每只鲸鱼娘的头顶状态悬浮字（数值未变不重发）。 */
+    private void refreshPetStatuses() {
+        if (mood == null || feeding == null || pets == null) {
+            return;
+        }
+        for (PetInstance pet : pets.all()) {
+            if (!pet.isValid()) {
+                continue;
+            }
+            UUID id = pet.owner().getUniqueId();
+            pet.setStatus(mood.value(id), feeding.hunger(id));
+        }
     }
 
     private String backendName() {
@@ -243,6 +260,27 @@ public final class DeepseekPetCore {
 
     public void openInteractionGui(Player player) {
         dialogGui.openMain(player);
+    }
+
+    /** 打开设置界面（显示切换 / 跟随切换 / 头顶状态开关）。 */
+    public void openSettingsGui(Player player) {
+        dialogGui.openSettings(player);
+    }
+
+    /**
+     * 设置鲸鱼娘的显示状态（与 /dp show、/dp hide 等价），返回切换后是否为显示状态。
+     */
+    public boolean setPetVisible(Player player, boolean show) {
+        PetInstance existing = pets.byPlayer(player.getUniqueId());
+        boolean now = existing != null && existing.isValid();
+        if (show == now) {
+            return now;
+        }
+        if (show) {
+            return pets.spawnPet(player) != null;
+        }
+        pets.despawnPet(player.getUniqueId());
+        return false;
     }
 
     public DialogGui dialogGui() {

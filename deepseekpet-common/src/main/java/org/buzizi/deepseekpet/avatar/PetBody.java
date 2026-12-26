@@ -2,6 +2,7 @@ package org.buzizi.deepseekpet.avatar;
 
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.util.Vector;
 
 /**
  * 鲸鱼娘「实体身体」的抽象。
@@ -25,9 +26,6 @@ public interface PetBody {
     /** 底层实体（锚点实体，用于右键点击识别、传送、名字标签等）。 */
     LivingEntity entity();
 
-    /** 设置头顶名字标签。 */
-    void setCustomName(String name);
-
     /** 播放模型动画；不支持动画的后端返回 false。 */
     boolean playAnimation(String animation, Runnable onFinish);
 
@@ -36,6 +34,13 @@ public interface PetBody {
 
     /** 每个跟随周期调用一次（主线程）。 */
     void followTick(Player owner);
+
+    /**
+     * 受击反馈：按方向击退（direction 为指向远离攻击者的水平单位向量），
+     * 后端可同时叠加模型受击效果；默认无操作。
+     */
+    default void applyKnockback(Vector direction, double strength) {
+    }
 
     /**
      * 头顶悬浮字的锚定高度（相对 {@link #entity()} 位置的 Y 轴偏移，格）。

@@ -7,6 +7,7 @@ import kr.toxicity.model.api.bukkit.platform.BukkitAdapter;
 import kr.toxicity.model.api.platform.PlatformEntity;
 import kr.toxicity.model.api.tracker.EntityTracker;
 import kr.toxicity.model.api.tracker.EntityTrackerRegistry;
+import kr.toxicity.model.api.tracker.ModelScaler;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.DyeColor;
@@ -18,6 +19,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Wolf;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.util.Vector;
 import org.buzizi.deepseekpet.platform.config.ConfigManager;
 
 import java.util.concurrent.ThreadLocalRandom;
@@ -105,6 +107,10 @@ public final class BetterModelPetBody implements PetBody {
                         + "，已回退到盔甲架兜底");
                 return false;
             }
+            // 渲染缩放：BetterModel 默认使用实体缩放（Attribute.SCALE = hitbox-scale），
+            // 这里再乘以 render-scale（默认 0.6）把过大的模型按比例调小到约 60%，
+            // 同时保留锚点碰撞箱 / 右键命中范围不变。
+            tracker.scaler(ModelScaler.entity().multiply((float) config.modelRenderScale()));
             this.lastSampleLoc = anchor.getLocation().clone();
             this.lastSampleMs = System.currentTimeMillis();
             return true;
@@ -180,14 +186,6 @@ public final class BetterModelPetBody implements PetBody {
     }
 
     @Override
-    public void setCustomName(String name) {
-        if (anchor != null) {
-            anchor.customName(Component.text(name));
-            anchor.setCustomNameVisible(true);
-        }
-    }
-
-    @Override
     public boolean playAnimation(String animation, Runnable onFinish) {
         if (tracker == null || animation == null || animation.isBlank()) {
             return false;
@@ -217,6 +215,13 @@ public final class BetterModelPetBody implements PetBody {
     public void followTick(Player owner) {
         if (anchor == null || !anchor.isValid()) {
             return;
+        }
+        // 禁止狼锚点自行选择攻击目标（骨架 / 骷髅等），否则会主动攻击周围的敌对生物
+        if (anchor.getTarget() != null) {
+            anchor.setTarget(null);
+        }
+        if (anchor.isAngry()) {
+            anchor.setAngry(false);
         }
         Location ownerLoc = owner.getLocation();
         if (!anchor.getWorld().equals(ownerLoc.getWorld())) {
@@ -283,6 +288,28 @@ public final class BetterModelPetBody implements PetBody {
             } catch (Throwable ignored) {
             }
             running = false;
+        }
+    }
+
+    @Override
+    public void applyKnockback(Vector direction, double strength) {
+        if (anchor == null || !anchor.isValid() || direction == null || strength <= 0) {
+            return;
+        }
+        try {
+            Vector push = direction.clone().setY(0);
+            if (push.lengthSquared() < 1e-6) {
+                return;
+            }
+            push.normalize().multiply(strength);
+            // 水平击退 + 轻微上抛，模拟生物受击
+            push.setY(Math.max(0.22, strength * 0.45));
+            anchor.setVelocity(push);
+            // BetterModel 受击红闪 / 震动动画（TrackerModifier 默认开启）
+            if (tracker != null) {
+                tracker.damageTint();
+            }
+        } catch (Throwable ignored) {
         }
     }
 

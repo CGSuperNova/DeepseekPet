@@ -20,8 +20,8 @@ import java.util.List;
 public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS = List.of(
-            "show", "hide", "toggle", "follow", "gui", "tp", "execute", "interact", "end", "hunger",
-            "petbag", "reload", "info"
+            "show", "hide", "toggle", "follow", "gui", "settings", "tp", "execute", "interact", "end",
+            "hunger", "petbag", "reload", "info"
     );
 
     private final DeepseekPetCore core;
@@ -44,6 +44,7 @@ public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
             case "toggle" -> handleToggle(sender);
             case "follow" -> handleFollow(sender, args);
             case "gui", "menu" -> handleGui(sender);
+            case "settings", "setting", "set" -> handleSettings(sender, args);
             case "tp" -> handleTp(sender, args);
             case "execute" -> handleExecute(sender, args);
             case "interact" -> handleInteract(sender, args);
@@ -124,6 +125,90 @@ public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
         }
         core.openInteractionGui(player);
         core.log().event(player.getName(), "打开主界面", "命令");
+    }
+
+    /** /dp settings [display|follow|status] [on|off] —— 打开设置界面或切换相关设置。 */
+    private void handleSettings(CommandSender sender, String[] args) {
+        Player player = requirePlayer(sender);
+        if (player == null) {
+            return;
+        }
+        if (args.length < 2 || args[1].isBlank()) {
+            core.openSettingsGui(player);
+            core.log().event(player.getName(), "打开设置界面", "命令");
+            return;
+        }
+        String sub = args[1].toLowerCase();
+        String raw = args.length >= 3 ? args[2].toLowerCase() : "";
+        boolean autoToggle = raw.isBlank();
+        Boolean parsed = autoToggle ? null : parseSwitch(raw);
+        if (!autoToggle && parsed == null) {
+            player.sendMessage(lang.c("cmd-settings-usage",
+                    "&f/dp settings [display|follow|status] [on|off] &7打开设置界面或切换显示 / 跟随 / 头顶状态"));
+            return;
+        }
+        switch (sub) {
+            case "gui", "menu" -> {
+                core.openSettingsGui(player);
+                core.log().event(player.getName(), "打开设置界面", "命令");
+            }
+            case "display", "show", "hide" -> {
+                PetInstance pet = core.pets().byPlayer(player.getUniqueId());
+                boolean current = pet != null && pet.isValid();
+                boolean target;
+                if (parsed != null) {
+                    target = parsed;
+                } else if ("show".equals(sub)) {
+                    target = true;
+                } else if ("hide".equals(sub)) {
+                    target = false;
+                } else {
+                    target = !current;
+                }
+                boolean now = core.setPetVisible(player, target);
+                player.sendMessage(lang.c(now ? "pet-spawned" : "pet-hidden",
+                        now ? "&b你的鲸鱼娘已经来到你身边啦～" : "&b鲸鱼娘已经隐藏啦（输入 /dp show 重新召唤）"));
+                core.log().event(player.getName(), "显示设置", now ? "显示" : "隐藏");
+            }
+            case "follow" -> {
+                PetInstance pet = core.pets().byPlayer(player.getUniqueId());
+                if (pet == null || !pet.isValid()) {
+                    player.sendMessage(lang.c("no-pet", "&e你还没有鲸鱼娘，输入 /dp show 召唤一只吧"));
+                    return;
+                }
+                boolean target = parsed != null ? parsed : !pet.isFollowEnabled();
+                pet.setFollow(target);
+                player.sendMessage(lang.c(target ? "follow-on" : "follow-off",
+                        target ? "&b鲸鱼娘开始跟随你啦～" : "&e鲸鱼娘已停止跟随"));
+                core.log().event(player.getName(), "跟随切换", target ? "开" : "关");
+            }
+            case "status" -> {
+                PetInstance pet = core.pets().byPlayer(player.getUniqueId());
+                if (pet == null || !pet.isValid()) {
+                    player.sendMessage(lang.c("no-pet", "&e你还没有鲸鱼娘，输入 /dp show 召唤一只吧"));
+                    return;
+                }
+                boolean target = parsed != null ? parsed : !pet.isStatusVisible();
+                pet.setStatusVisible(target);
+                player.sendMessage(lang.c(target ? "settings-status-on" : "settings-status-off",
+                        target ? "&b已开启鲸鱼娘头顶状态显示" : "&e已关闭鲸鱼娘头顶状态显示"));
+                core.log().event(player.getName(), "状态显示", target ? "开" : "关");
+            }
+            default -> player.sendMessage(lang.c("cmd-settings-usage",
+                    "&f/dp settings [display|follow|status] [on|off] &7打开设置界面或切换显示 / 跟随 / 头顶状态"));
+        }
+    }
+
+    /** 解析开关值（on/off/true/false/1/0/show/hide 等），无法识别返回 null。 */
+    private static Boolean parseSwitch(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        return switch (raw) {
+            case "on", "true", "1", "开", "开启", "显示", "show" -> Boolean.TRUE;
+            case "off", "false", "0", "关", "关闭", "隐藏", "hide" -> Boolean.FALSE;
+            default -> null;
+        };
     }
 
     private void handleTp(CommandSender sender, String[] args) {
@@ -284,6 +369,8 @@ public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(lang.c("cmd-help-toggle", "&f/dp toggle &7显示/隐藏切换"));
         sender.sendMessage(lang.c("cmd-help-follow", "&f/dp follow [on|off] &7切换跟随"));
         sender.sendMessage(lang.c("cmd-help-gui", "&f/dp gui &7打开鲸鱼娘主界面"));
+        sender.sendMessage(lang.c("cmd-help-settings",
+                "&f/dp settings [display|follow|status] [on|off] &7设置界面 / 切换显示、跟随、头顶状态"));
         sender.sendMessage(lang.c("cmd-help-tp", "&f/dp tp pettoplayer|playertopet &7传送鲸鱼娘 / 传送到鲸鱼娘"));
         sender.sendMessage(lang.c("cmd-help-interact", "&f/dp interact <行为> &7对鲸鱼娘互动（摸头/捏脸/抱抱/背起）"));
         sender.sendMessage(lang.c("cmd-help-end", "&f/dp end &7结束与鲸鱼娘的对话"));
@@ -313,6 +400,26 @@ public final class DeepseekPetCommand implements CommandExecutor, TabCompleter {
             for (var action : core.interactions().actions()) {
                 if (action.enabled() && action.id().startsWith(prefix)) {
                     out.add(action.id());
+                }
+            }
+            return out;
+        }
+        if (args.length == 2 && "settings".equalsIgnoreCase(args[0])) {
+            String prefix = args[1].toLowerCase();
+            List<String> out = new ArrayList<>();
+            for (String s : List.of("display", "follow", "status")) {
+                if (s.startsWith(prefix)) {
+                    out.add(s);
+                }
+            }
+            return out;
+        }
+        if (args.length == 3 && "settings".equalsIgnoreCase(args[0])) {
+            String prefix = args[2].toLowerCase();
+            List<String> out = new ArrayList<>();
+            for (String s : List.of("on", "off")) {
+                if (s.startsWith(prefix)) {
+                    out.add(s);
                 }
             }
             return out;

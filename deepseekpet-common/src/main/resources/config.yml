@@ -60,14 +60,18 @@ model:
   provider: "bettermodel"
   # BetterModel 模型 id，对应 BetterModel/models/<id>.bbmodel（不含后缀）
   bettermodel-id: "whalechan"
-  # 头顶悬浮字相对锚点实体的 Y 轴偏移（格）。锚点是不可见盔甲架（高度约 0），
+  # 头顶悬浮字相对锚点实体的 Y 轴偏移（格）。锚点是不可见实体（高度约 0），
   # 需显式给定近似头顶高度，避免悬浮字贴地。
-  # 当前 whalechan.bbmodel 约 2.3 格高（含呆毛），留一点余量取 2.5。
-  float-text-height: 2.5
+  # 当前 whalechan.bbmodel 原生约 2.3 格高，经 hitbox-scale 2.4 × render-scale 0.6
+  # 渲染后约 3.3 格高，留一点余量取 3.6。
+  float-text-height: 3.6
   # 参与交互命中的骨骼名列表；留空则回退到「锚点实体右键」交互
   hitbox-bones: []
   # 狼锚点按模型 hitbox 尺寸缩放的倍率（狼默认约 0.6×0.85 格；2.4 倍≈1.4×2.0 格，贴近模型体量）
   hitbox-scale: 2.4
+  # 模型渲染缩放倍率（相对锚点实体缩放）：0.6 = 模型渲染大小缩小到原来的 60%
+  # （不影响锚点碰撞箱 / 右键命中范围；需调整模型大小时只改这一项即可）
+  render-scale: 0.6
   # 狼 AI 自行寻路跟随；当与主人距离超过该值（格）时才兜底传送
   wolf-teleport-distance: 24
   # 水平移动速度超过该值（格/tick）时播放 run 动画（idle / walk 由 BetterModel 自动驱动）
@@ -113,6 +117,8 @@ attack:
     - "别打啦，我很乖的"
   # 反馈冷却（秒），避免连击刷屏
   cooldown-seconds: 3
+  # 被攻击时的击退力度（0 = 不击退；0.6 约为生物受击击退手感）
+  knockback-strength: 0.6
 
 mood:
   # 初次登入的心情值（0-100）
@@ -193,6 +199,12 @@ interactions:
     max-times: 3
     over-limit-event: ""
     animation: "carry"
+
+status:
+  # 是否在鲸鱼娘头顶实时显示心情值 / 饥饿值（独立悬浮字，不与台词悬浮字重合）
+  display: true
+  # 头顶状态悬浮字格式：%mood% = 心情值（0-100），%hunger% = 饥饿值（0-100）
+  format: "&d心情值: &e%mood% &e| &6饥饿值: &e%hunger%"
 
 chat:
   # 单条回复最大字符数（超过会在句号/问号/感叹号处拆成多条）

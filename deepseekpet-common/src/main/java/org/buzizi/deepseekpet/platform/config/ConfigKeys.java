@@ -49,12 +49,14 @@ public final class ConfigKeys {
     public static final String MODEL_HITBOX_BONES = "model.hitbox-bones";
     public static final String MODEL_ANIMATIONS = "model.animations";
     public static final String MODEL_HITBOX_SCALE = "model.hitbox-scale";
+    public static final String MODEL_RENDER_SCALE = "model.render-scale";
     public static final String MODEL_WOLF_TELEPORT_DIST = "model.wolf-teleport-distance";
     public static final String MODEL_RUN_SPEED_THRESHOLD = "model.run-speed-threshold";
 
     public static final String ATTACK_ENABLED = "attack.enabled";
     public static final String ATTACK_COOLDOWN = "attack.cooldown-seconds";
     public static final String ATTACK_LINES = "attack.lines";
+    public static final String ATTACK_KNOCKBACK = "attack.knockback-strength";
 
     public static final String MOOD_INITIAL = "mood.initial";
     public static final String MOOD_RULES = "mood.rules";
@@ -63,6 +65,9 @@ public final class ConfigKeys {
     public static final String MOOD_REACTIONS_RULES = "mood.reactions.rules";
 
     public static final String INTERACTIONS = "interactions";
+
+    public static final String STATUS_DISPLAY = "status.display";
+    public static final String STATUS_FORMAT = "status.format";
 
     public static final String CHAT_MAX_LENGTH = "chat.max-message-length";
     public static final String CHAT_REPLY_DELAY_MIN = "chat.reply-delay-min-ms";

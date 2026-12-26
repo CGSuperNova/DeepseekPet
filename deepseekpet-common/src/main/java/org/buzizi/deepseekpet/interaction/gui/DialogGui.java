@@ -193,34 +193,118 @@ public final class DialogGui {
                         }
                     }));
         }
-        buttons.add(button(lang.t("gui-main-btn-apply", "应用显示开关"), NamedTextColor.YELLOW,
-                lang.t("gui-main-btn-apply-tip", "按上面的开关显示 / 隐藏鲸鱼娘"), (view, audience) -> {
-                    if (!(audience instanceof Player p)) {
-                        return;
+        buttons.add(button(lang.t("gui-main-btn-settings", "设置"), NamedTextColor.AQUA,
+                lang.t("gui-main-btn-settings-tip", "显示切换 / 跟随切换 / 头顶状态"), (view, audience) -> {
+                    if (audience instanceof Player p) {
+                        p.showDialog(buildSettings(p));
                     }
-                    Boolean show = view.getBoolean("show");
-                    if (show == null) {
-                        p.closeDialog();
-                        return;
-                    }
-                    boolean now = core.pets().byPlayer(p.getUniqueId()) != null;
-                    if (show != now) {
-                        core.pets().toggle(p);
-                    }
-                    p.closeDialog();
                 }));
 
         return Dialog.create(builder -> builder.empty()
                 .base(DialogBase.builder(
                         guiText(lang.t("gui-main-title", "鲸鱼娘 · 主界面"), NamedTextColor.AQUA))
                         .body(body)
-                        .inputs(List.of(
-                                DialogInput.bool("show",
-                                        guiText(lang.t("gui-main-input-show", "显示鲸鱼娘"), NamedTextColor.WHITE),
-                                        visible,
-                                        lang.t("gui-main-show", "显示"),
-                                        lang.t("gui-main-hide", "隐藏"))
-                        ))
+                        .canCloseWithEscape(true)
+                        .build())
+                .type(DialogType.multiAction(buttons).build()));
+    }
+
+    // ------------------------------------------------------------ 设置页面
+    public void openSettings(Player player) {
+        player.showDialog(buildSettings(player));
+    }
+
+    private Dialog buildSettings(Player player) {
+        PetInstance pet = core.pets().byPlayer(player.getUniqueId());
+        boolean visible = pet != null && pet.isValid();
+        boolean follow = visible && pet.isFollowEnabled();
+        boolean statusOn = !visible || pet.isStatusVisible();
+
+        List<DialogBody> body = new ArrayList<>();
+        body.add(DialogBody.plainMessage(
+                guiText("━━━━━━━━━━━━━━━━━━━", NamedTextColor.DARK_GRAY)));
+        body.add(DialogBody.plainMessage(guiText(
+                lang.tf("gui-settings-display", "&a显示鲸鱼娘：&f%s",
+                        lang.t(visible ? "gui-main-yes" : "gui-main-no", visible ? "是" : "否")),
+                NamedTextColor.GREEN)));
+        body.add(DialogBody.plainMessage(guiText(
+                lang.tf("gui-settings-follow", "&b跟随主人：&f%s",
+                        lang.t(follow ? "gui-main-yes" : "gui-main-no", follow ? "是" : "否")),
+                NamedTextColor.AQUA)));
+        body.add(DialogBody.plainMessage(guiText(
+                lang.tf("gui-settings-status", "&d头顶状态显示：&f%s",
+                        lang.t(statusOn ? "gui-main-yes" : "gui-main-no", statusOn ? "是" : "否")),
+                NamedTextColor.LIGHT_PURPLE)));
+        body.add(DialogBody.plainMessage(
+                guiText("━━━━━━━━━━━━━━━━━━━", NamedTextColor.DARK_GRAY)));
+        body.add(DialogBody.plainMessage(guiText(
+                lang.t("gui-settings-hint", "点击下方按钮即可切换对应设置，立即生效。"),
+                NamedTextColor.GRAY)));
+
+        List<ActionButton> buttons = new ArrayList<>();
+        buttons.add(button(
+                lang.t(visible ? "gui-settings-btn-hide" : "gui-settings-btn-show",
+                        visible ? "隐藏鲸鱼娘" : "显示鲸鱼娘"),
+                NamedTextColor.YELLOW,
+                lang.t("gui-settings-btn-display-tip", "切换鲸鱼娘的显示 / 隐藏"),
+                (view, audience) -> {
+                    if (audience instanceof Player p) {
+                        core.setPetVisible(p, !visible);
+                        p.showDialog(buildSettings(p));
+                    }
+                }));
+        buttons.add(button(
+                lang.t(follow ? "gui-settings-btn-follow-off" : "gui-settings-btn-follow-on",
+                        follow ? "关闭跟随" : "开启跟随"),
+                NamedTextColor.AQUA,
+                lang.t("gui-settings-btn-follow-tip", "切换鲸鱼娘是否跟随你"),
+                (view, audience) -> {
+                    if (!(audience instanceof Player p)) {
+                        return;
+                    }
+                    PetInstance current = core.pets().byPlayer(p.getUniqueId());
+                    if (current == null || !current.isValid()) {
+                        p.sendMessage(lang.c("no-pet", "&e你还没有鲸鱼娘，输入 /dp show 召唤一只吧"));
+                    } else {
+                        boolean next = !current.isFollowEnabled();
+                        current.setFollow(next);
+                        p.sendMessage(lang.c(next ? "follow-on" : "follow-off",
+                                next ? "&b鲸鱼娘开始跟随你啦～" : "&e鲸鱼娘已停止跟随"));
+                        core.log().event(p.getName(), "跟随切换", next ? "开" : "关");
+                    }
+                    p.showDialog(buildSettings(p));
+                }));
+        buttons.add(button(
+                lang.t(statusOn ? "gui-settings-btn-status-off" : "gui-settings-btn-status-on",
+                        statusOn ? "关闭头顶状态" : "开启头顶状态"),
+                NamedTextColor.LIGHT_PURPLE,
+                lang.t("gui-settings-btn-status-tip", "切换头顶心情值 / 饥饿值悬浮字"),
+                (view, audience) -> {
+                    if (!(audience instanceof Player p)) {
+                        return;
+                    }
+                    PetInstance current = core.pets().byPlayer(p.getUniqueId());
+                    if (current == null || !current.isValid()) {
+                        p.sendMessage(lang.c("no-pet", "&e你还没有鲸鱼娘，输入 /dp show 召唤一只吧"));
+                    } else {
+                        boolean next = !current.isStatusVisible();
+                        current.setStatusVisible(next);
+                        p.sendMessage(lang.c(next ? "settings-status-on" : "settings-status-off",
+                                next ? "&b已开启鲸鱼娘头顶状态显示" : "&e已关闭鲸鱼娘头顶状态显示"));
+                    }
+                    p.showDialog(buildSettings(p));
+                }));
+        buttons.add(button(lang.t("gui-settings-btn-back", "返回主界面"), NamedTextColor.GRAY,
+                lang.t("gui-settings-btn-back-tip", "回到主界面"), (view, audience) -> {
+                    if (audience instanceof Player p) {
+                        p.showDialog(buildMain(p));
+                    }
+                }));
+
+        return Dialog.create(builder -> builder.empty()
+                .base(DialogBase.builder(
+                        guiText(lang.t("gui-settings-title", "鲸鱼娘 · 设置"), NamedTextColor.AQUA))
+                        .body(body)
                         .canCloseWithEscape(true)
                         .build())
                 .type(DialogType.multiAction(buttons).build()));

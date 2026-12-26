@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added（设置 / 头顶状态 / 受击反馈）
+
+- 新增鲸鱼娘设置系统：主 GUI 增加「设置」按钮打开独立设置页，集中管理**显示切换、跟随切换、头顶状态开关**，
+  点击即生效并刷新页面；移除主页面旧的内联显示开关。
+- 新增 `/dp settings [display|follow|status] [on|off]` 子命令（支持 `show`/`hide` 别名与自动切换），
+  并补充 Tab 补全与中英文提示文案。
+- 新增头顶实时状态悬浮字：在鲸鱼娘头顶独立显示 `&d心情值: &eX &e| &6饥饿值: &eX`（格式可在
+  `status.format` 调整，`status.display` 可全局关闭），由 Core 每 0.5 秒同步最新数值（数值未变化不重发包）；
+  名字 / 状态 / 台词三层悬浮字按固定高度分层，互不重合。
+- 新增鲸鱼娘受击反馈：被攻击时按攻击来向被击退（力度 `attack.knockback-strength`，默认 0.6）、
+  播放受击音效，并触发 BetterModel 受击红闪/震动效果；仍保持无敌不扣血。
+
+### Fixed（模型尺寸 / 头顶名字 / 狼 AI）
+
+- 修复模型意外增大：BetterModel 默认按实体缩放渲染，新增 `model.render-scale`（默认 0.6）叠加在实体缩放上，
+  模型渲染大小缩小到原来的约 60%，锚点碰撞箱 / 右键命中范围保持不变；旧配置自动合并新键，并把旧默认
+  `model.float-text-height: 2.5` 迁移为 `3.6` 以匹配新模型高度。
+- 修复头顶「玩家 XXX 的鲸鱼娘」消失：不再依赖被 BetterModel 隐藏的原版实体名字标签，改由
+  `PetInstance` 用独立 `TextDisplay` 管理名字牌、状态条与台词悬浮字（跟随 / 传送时统一同步位置，
+  收纳时一并清理）。
+- 修复狼 AI 主动攻击骷髅等生物：监听 `EntityTargetEvent` 取消锚点目标选择，兜底取消鲸鱼娘作为攻击者的
+  伤害事件，并在跟随周期持续清除 `target` / 愤怒状态。
+
 ### Added
 
 - 新增模型实体化（Free / Premium 均含）：BetterModel 锚点由不可见盔甲架改为**被驯服的狼实体**，

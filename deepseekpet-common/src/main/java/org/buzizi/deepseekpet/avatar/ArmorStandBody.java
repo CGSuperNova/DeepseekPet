@@ -2,7 +2,6 @@ package org.buzizi.deepseekpet.avatar;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -16,6 +15,7 @@ import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.profile.PlayerProfile;
+import org.bukkit.util.Vector;
 import org.buzizi.deepseekpet.platform.config.ConfigManager;
 
 import java.net.URL;
@@ -136,14 +136,6 @@ public final class ArmorStandBody implements PetBody {
     }
 
     @Override
-    public void setCustomName(String name) {
-        if (stand != null) {
-            stand.customName(Component.text(name));
-            stand.setCustomNameVisible(true);
-        }
-    }
-
-    @Override
     public boolean playAnimation(String animation, Runnable onFinish) {
         return false;
     }
@@ -166,6 +158,22 @@ public final class ArmorStandBody implements PetBody {
         double distance = config.armorStandFollowDistance();
         if (stand.getLocation().distanceSquared(ownerLoc) > distance * distance) {
             stand.teleport(findSafe(ownerLoc));
+        }
+    }
+
+    @Override
+    public void applyKnockback(Vector direction, double strength) {
+        if (stand == null || !stand.isValid() || direction == null || strength <= 0) {
+            return;
+        }
+        try {
+            Vector push = direction.clone().setY(0);
+            if (push.lengthSquared() < 1e-6) {
+                return;
+            }
+            push.normalize().multiply(strength).setY(Math.max(0.15, strength * 0.35));
+            stand.setVelocity(push);
+        } catch (Throwable ignored) {
         }
     }
 

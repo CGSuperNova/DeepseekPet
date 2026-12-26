@@ -70,6 +70,11 @@ public final class ConfigMigration {
         // 3) 值规范化：旧版若把 timeout-seconds 写成字符串，转成整数
         rules.add(coerceInt("config.yml", "ai.timeout-seconds"));
 
+        // 4) 模型缩放修正：旧版因 hitbox-scale 直接放大实体，模型过大；
+        //    新版本新增 model.render-scale（0.6）单独控制渲染缩放，头顶高度随之按 60% 修正。
+        //    仅当旧配置里还没有 render-scale（升级前）且仍为旧默认 2.5 时迁移。
+        rules.add(migrateModelFloatHeight("config.yml"));
+
         // ------------------------------------------------------------------
         // feeding/config.yml：结构从扁平迁移到 hunger.* / feeding.* 命名空间
         // ------------------------------------------------------------------
@@ -118,6 +123,37 @@ public final class ConfigMigration {
             @Override
             public String describe() {
                 return "键迁移 " + oldPath + " -> " + newPath;
+            }
+        };
+    }
+
+    /**
+     * 模型缩放到 60% 后，头顶悬浮字默认高度从 2.5 调整为 3.6（仍按锚点上方格数）。
+     * 仅当配置尚未包含 {@code model.render-scale}（即尚未升级模型缩放）且值为旧默认 2.5 时生效。
+     */
+    private static Rule migrateModelFloatHeight(String file) {
+        return new Rule() {
+            @Override
+            public String fileName() {
+                return file;
+            }
+
+            @Override
+            public boolean apply(YamlConfiguration user) {
+                if (user.contains("model.render-scale", true)) {
+                    return false;
+                }
+                double current = user.getDouble("model.float-text-height", 0.0);
+                if (Math.abs(current - 2.5) < 1e-6) {
+                    user.set("model.float-text-height", 3.6);
+                    return true;
+                }
+                return false;
+            }
+
+            @Override
+            public String describe() {
+                return "模型缩放适配：model.float-text-height 2.5 -> 3.6";
             }
         };
     }

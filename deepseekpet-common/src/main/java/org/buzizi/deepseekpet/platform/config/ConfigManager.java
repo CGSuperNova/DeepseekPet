@@ -175,6 +175,11 @@ public final class ConfigManager {
         return Math.max(0.1, config.getDouble(ConfigKeys.MODEL_HITBOX_SCALE, 2.4));
     }
 
+    /** 模型渲染缩放倍率（相对锚点实体缩放；0.6 表示缩小到实体缩放的 60%）。 */
+    public double modelRenderScale() {
+        return Math.max(0.1, config.getDouble(ConfigKeys.MODEL_RENDER_SCALE, 0.6));
+    }
+
     /** 狼跟随主人的兜底传送距离（格）；小于该距离交给狼 AI 自行寻路。 */
     public double modelWolfTeleportDistance() {
         return Math.max(8.0, config.getDouble(ConfigKeys.MODEL_WOLF_TELEPORT_DIST, 24.0));
@@ -276,6 +281,11 @@ public final class ConfigManager {
         return stringList(config, ConfigKeys.ATTACK_LINES);
     }
 
+    /** 被攻击时鲸鱼娘受到的击退力度（0 表示不击退）。 */
+    public double attackKnockbackStrength() {
+        return Math.max(0.0, Math.min(2.0, config.getDouble(ConfigKeys.ATTACK_KNOCKBACK, 0.6)));
+    }
+
     // ---------------------------------------------------------------- mood / interactions
     public int moodInitial() {
         return config.getInt(ConfigKeys.MOOD_INITIAL, 50);
@@ -301,6 +311,17 @@ public final class ConfigManager {
 
     public org.bukkit.configuration.ConfigurationSection interactionsSection() {
         return config.getConfigurationSection(ConfigKeys.INTERACTIONS);
+    }
+
+    // ---------------------------------------------------------------- status display
+    /** 是否在头顶实时显示心情值 / 饥饿值悬浮字。 */
+    public boolean statusDisplayEnabled() {
+        return config.getBoolean(ConfigKeys.STATUS_DISPLAY, true);
+    }
+
+    /** 头顶状态悬浮字格式（%mood% / %hunger% 占位符）。 */
+    public String statusFormat() {
+        return config.getString(ConfigKeys.STATUS_FORMAT, "&d心情值: &e%mood% &e| &6饥饿值: &e%hunger%");
     }
 
     // ---------------------------------------------------------------- chat (post-processing)
