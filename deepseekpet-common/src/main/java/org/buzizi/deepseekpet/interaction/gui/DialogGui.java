@@ -18,6 +18,7 @@ import org.bukkit.inventory.ItemStack;
 import org.buzizi.deepseekpet.DeepseekPetCore;
 import org.buzizi.deepseekpet.avatar.PetInstance;
 import org.buzizi.deepseekpet.cognition.Message;
+import org.buzizi.deepseekpet.platform.extension.PetShopBridge;
 import org.buzizi.deepseekpet.platform.lang.Lang;
 import org.buzizi.deepseekpet.platform.util.Text;
 import org.buzizi.deepseekpet.status.Mood;
@@ -159,6 +160,56 @@ public final class DialogGui {
         body.add(DialogBody.plainMessage(
                 guiText("━━━━━━━━━━━━━━━━━━━", NamedTextColor.DARK_GRAY)));
 
+        List<ActionButton> buttons = new ArrayList<>();
+        buttons.add(button(lang.t("gui-main-btn-chat", "与鲸鱼娘对话"), NamedTextColor.GOLD,
+                lang.t("gui-main-btn-chat-tip", "打开对话界面"), (view, audience) -> {
+                    if (audience instanceof Player p) {
+                        p.showDialog(buildDialog(p));
+                    }
+                }));
+        buttons.add(button(lang.t("gui-main-btn-interact", "与鲸鱼娘互动"), NamedTextColor.GREEN,
+                lang.t("gui-main-btn-interact-tip", "喂食教程 / 传送"), (view, audience) -> {
+                    if (audience instanceof Player p) {
+                        p.showDialog(buildInteract(p));
+                    }
+                }));
+        buttons.add(button(lang.t("gui-main-btn-petbag", "查看鲸鱼娘背包"), NamedTextColor.BLUE,
+                lang.t("gui-main-btn-petbag-tip", "查看 / 存入 / 取出物品（Premium）"), (view, audience) -> {
+                    if (audience instanceof Player p) {
+                        var bag = core.petBag();
+                        if (bag == null || !bag.available()) {
+                            p.sendMessage(lang.c("cmd-petbag-unavailable", "&e鲸鱼娘背包是 Premium 专有功能"));
+                            return;
+                        }
+                        bag.openGui(p);
+                    }
+                }));
+        PetShopBridge shop = core.petShop();
+        if (shop != null && shop.available()) {
+            buttons.add(button(lang.t("gui-main-btn-shop", "鲸鱼娘商店"), NamedTextColor.LIGHT_PURPLE,
+                    lang.t("gui-main-btn-shop-tip", "购买与鲸鱼娘有关的物品（Premium）"), (view, audience) -> {
+                        if (audience instanceof Player p) {
+                            p.showDialog(buildShop(p, ""));
+                        }
+                    }));
+        }
+        buttons.add(button(lang.t("gui-main-btn-apply", "应用显示开关"), NamedTextColor.YELLOW,
+                lang.t("gui-main-btn-apply-tip", "按上面的开关显示 / 隐藏鲸鱼娘"), (view, audience) -> {
+                    if (!(audience instanceof Player p)) {
+                        return;
+                    }
+                    Boolean show = view.getBoolean("show");
+                    if (show == null) {
+                        p.closeDialog();
+                        return;
+                    }
+                    boolean now = core.pets().byPlayer(p.getUniqueId()) != null;
+                    if (show != now) {
+                        core.pets().toggle(p);
+                    }
+                    p.closeDialog();
+                }));
+
         return Dialog.create(builder -> builder.empty()
                 .base(DialogBase.builder(
                         guiText(lang.t("gui-main-title", "鲸鱼娘 · 主界面"), NamedTextColor.AQUA))
@@ -172,47 +223,69 @@ public final class DialogGui {
                         ))
                         .canCloseWithEscape(true)
                         .build())
-                .type(DialogType.multiAction(List.of(
-                        button(lang.t("gui-main-btn-chat", "与鲸鱼娘对话"), NamedTextColor.GOLD,
-                                lang.t("gui-main-btn-chat-tip", "打开对话界面"), (view, audience) -> {
-                            if (audience instanceof Player p) {
-                                p.showDialog(buildDialog(p));
-                            }
-                        }),
-                        button(lang.t("gui-main-btn-interact", "与鲸鱼娘互动"), NamedTextColor.GREEN,
-                                lang.t("gui-main-btn-interact-tip", "喂食教程 / 传送"), (view, audience) -> {
-                            if (audience instanceof Player p) {
-                                p.showDialog(buildInteract(p));
-                            }
-                        }),
-                        button(lang.t("gui-main-btn-petbag", "查看鲸鱼娘背包"), NamedTextColor.BLUE,
-                                lang.t("gui-main-btn-petbag-tip", "查看 / 存入 / 取出物品（Premium）"), (view, audience) -> {
-                            if (audience instanceof Player p) {
-                                var bag = core.petBag();
-                                if (bag == null || !bag.available()) {
-                                    p.sendMessage(lang.c("cmd-petbag-unavailable", "&e鲸鱼娘背包是 Premium 专有功能"));
-                                    return;
-                                }
-                                bag.openGui(p);
-                            }
-                        }),
-                        button(lang.t("gui-main-btn-apply", "应用显示开关"), NamedTextColor.YELLOW,
-                                lang.t("gui-main-btn-apply-tip", "按上面的开关显示 / 隐藏鲸鱼娘"), (view, audience) -> {
+                .type(DialogType.multiAction(buttons).build()));
+    }
+
+    // ------------------------------------------------------------ 鲸鱼娘商店页面（Premium）
+    private Dialog buildShop(Player player, String notice) {
+        PetShopBridge shop = core.petShop();
+        List<DialogBody> body = new ArrayList<>();
+        body.add(DialogBody.plainMessage(guiText(
+                lang.t("gui-shop-intro", "这里售卖与鲸鱼娘有关的物品与升级，当前可用商品如下："),
+                NamedTextColor.GRAY)));
+        if (shop == null || !shop.available()) {
+            body.add(DialogBody.plainMessage(guiText(
+                    lang.t("gui-shop-unavailable", "鲸鱼娘商店当前不可用"), NamedTextColor.RED)));
+        } else {
+            if (notice != null && !notice.isBlank()) {
+                body.add(DialogBody.plainMessage(guiText(
+                        lang.tf("gui-shop-notice", "&e提示：%s", notice), NamedTextColor.YELLOW)));
+            }
+            body.add(DialogBody.plainMessage(guiText("━━━━━━━━━━━━━━━━━━━", NamedTextColor.DARK_GRAY)));
+            for (PetShopBridge.ShopItem item : shop.items(player)) {
+                body.add(DialogBody.item(icon(item.icon() == null ? Material.CHEST : item.icon(), item.name())).build());
+                for (String desc : item.description()) {
+                    if (desc != null && !desc.isBlank()) {
+                        body.add(DialogBody.plainMessage(guiText(desc, NamedTextColor.GRAY)));
+                    }
+                }
+                if (item.status() != null && !item.status().isBlank()) {
+                    body.add(DialogBody.plainMessage(guiText(item.status(), NamedTextColor.YELLOW)));
+                }
+                body.add(DialogBody.plainMessage(guiText(" ", NamedTextColor.WHITE)));
+            }
+        }
+
+        List<ActionButton> buttons = new ArrayList<>();
+        if (shop != null && shop.available()) {
+            for (PetShopBridge.ShopItem item : shop.items(player)) {
+                String tip = item.description().isEmpty() ? item.name()
+                        : lang.tf("gui-shop-btn-buy-tip", "&7购买：%s", item.name());
+                buttons.add(button(lang.t("gui-shop-btn-buy", "购买") + " · " + item.name(),
+                        item.purchasable() ? NamedTextColor.GOLD : NamedTextColor.GRAY, tip, (view, audience) -> {
                             if (!(audience instanceof Player p)) {
                                 return;
                             }
-                            Boolean show = view.getBoolean("show");
-                            if (show == null) {
-                                p.closeDialog();
-                                return;
-                            }
-                            boolean now = core.pets().byPlayer(p.getUniqueId()) != null;
-                            if (show != now) {
-                                core.pets().toggle(p);
-                            }
-                            p.closeDialog();
-                        })
-                )).build()));
+                            PetShopBridge.PurchaseResult result = shop.purchase(p, item.id());
+                            p.sendMessage(Text.color(result.message()));
+                            p.showDialog(buildShop(p, result.message()));
+                        }));
+            }
+        }
+        buttons.add(button(lang.t("gui-shop-btn-back", "返回主界面"), NamedTextColor.GRAY,
+                lang.t("gui-shop-btn-back-tip", "回到主界面"), (view, audience) -> {
+                    if (audience instanceof Player p) {
+                        p.showDialog(buildMain(p));
+                    }
+                }));
+
+        return Dialog.create(builder -> builder.empty()
+                .base(DialogBase.builder(
+                        guiText(lang.t("gui-shop-title", "鲸鱼娘商店"), NamedTextColor.LIGHT_PURPLE))
+                        .body(body)
+                        .canCloseWithEscape(true)
+                        .build())
+                .type(DialogType.multiAction(buttons).build()));
     }
 
     // ------------------------------------------------------------ 对话页面

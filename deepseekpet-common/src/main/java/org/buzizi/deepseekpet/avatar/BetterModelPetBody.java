@@ -1,6 +1,7 @@
 package org.buzizi.deepseekpet.avatar;
 
 import kr.toxicity.model.api.BetterModel;
+import kr.toxicity.model.api.animation.AnimationIterator;
 import kr.toxicity.model.api.animation.AnimationModifier;
 import kr.toxicity.model.api.bukkit.platform.BukkitAdapter;
 import kr.toxicity.model.api.platform.PlatformEntity;
@@ -8,27 +9,32 @@ import kr.toxicity.model.api.tracker.EntityTracker;
 import kr.toxicity.model.api.tracker.EntityTrackerRegistry;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.DyeColor;
 import org.bukkit.Location;
 import org.bukkit.World;
-import org.bukkit.entity.ArmorStand;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Wolf;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.buzizi.deepseekpet.platform.config.ConfigManager;
 
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * BetterModel 后端：锚点实体负责移动与实体身份，BetterModel 负责渲染与动画。
+ * BetterModel 后端：真实实体化模型（狼 AI 锚点 + BetterModel 渲染体）。
  *
- * <p>核心原则「锚点负责移动，BetterModel 负责渲染与交互」：
+ * <p>核心原则「锚点负责移动与身份，BetterModel 负责渲染与动画」：
  * <ul>
- *   <li>锚点 = 不可见盔甲架（{@code setVisible(false)}，不设 marker 以保留右键交互命中），
- *       作为 {@link #entity()} 的统一载体，承接名字标签、传送、悬浮字定位、骑乘；</li>
- *   <li>渲染体 = {@code BetterModel.model(id)} 绑定到锚点得到的 EntityTracker，
- *       自动跟随锚点同步位置/朝向；动画经 {@code tracker.animate(...)} 播放；</li>
- *   <li>交互命中 = BetterModel Hitbox（可选，见 {@code hitbox-bones} 配置），
- *       未命中时回退到锚点实体右键。</li>
+ *   <li>锚点 = 被驯服的<b>狼</b>（隐藏原版渲染，保留真实实体命中箱），拥有原版狼 AI：
+ *       跟随主人寻路、坐下/起身；玩家关闭跟随时狼会坐下原地等待；</li>
+ *   <li>模型内置 hitbox 尺寸用于确定实体缩放（{@code model.hitbox-scale}），
+ *       让狼的碰撞箱/右键命中范围与模型接近，而非沿用盔甲架的极小命中箱；</li>
+ *   <li>渲染体 = {@code BetterModel.model(id)} 绑定到狼得到 EntityTracker，自动跟随同步；
+ *       动画：模型内置 {@code idle} / {@code walk} / {@code run} 三套动画，
+ *       idle / walk 由 BetterModel 按实体移动状态自动驱动，run 由本类按实际移动速度采样切换；</li>
+ *   <li>交互命中 = 实体右键（狼作为真实实体可被点击，交互监听走 {@code PetInteractListener}）。</li>
  * </ul>
  *
  * <p>所有 BetterModel API 调用都包在 try/catch 里：未安装 BetterModel、模型缺失、
@@ -40,8 +46,13 @@ public final class BetterModelPetBody implements PetBody {
     private final ConfigManager config;
     private final Player owner;
 
-    private ArmorStand anchor;
+    private Wolf anchor;
     private EntityTracker tracker;
+    private boolean follow = true;
+    /** 当前是否正在播放 run（奔跑）动画。 */
+    private boolean running;
+    private Location lastSampleLoc;
+    private long lastSampleMs;
 
     public BetterModelPetBody(JavaPlugin plugin, ConfigManager config, Player owner) {
         this.plugin = plugin;
@@ -60,23 +71,28 @@ public final class BetterModelPetBody implements PetBody {
             return false;
         }
         try {
-            // 1) 锚点实体（不可见盔甲架，承载移动/身份/名字标签；不设 marker 以保留右键交互命中）
-            this.anchor = world.spawn(loc, ArmorStand.class, as -> {
-                as.setVisible(false);
-                as.setMarker(false);
-                as.setGravity(false);
-                as.setPersistent(true);
-                as.setRemoveWhenFarAway(false);
-                as.setSilent(true);
-                // 不设 invulnerable：让 EntityDamageEvent 能触发，由 PetDamageListener 取消伤害实现无敌
-                as.setCollidable(false);
+            // 1) 真实实体锚点：被驯服的狼（原版狼 AI 跟随 / 寻路 / 坐下），隐藏原版渲染由 BetterModel 负责
+            this.anchor = world.spawn(loc, Wolf.class, wolf -> {
+                wolf.setTamed(true);
+                wolf.setOwner(owner);
+                wolf.setCollarColor(DyeColor.BLUE);
+                wolf.setSitting(!follow);
+                wolf.setAngry(false);
+                wolf.setTarget(null);
+                wolf.setPersistent(true);
+                wolf.setRemoveWhenFarAway(false);
+                wolf.setSilent(true);
+                // 隐藏原版狼外观（模型由 BetterModel 渲染）；保留实体本身以提供真实命中箱与狼 AI
+                wolf.setInvisible(true);
                 // 归属标记：用于重启/区块重载后识别并清扫残留锚点
-                PetAnchorTag.mark(as, owner.getUniqueId());
+                PetAnchorTag.mark(wolf, owner.getUniqueId());
             });
             if (anchor == null) {
                 return false;
             }
-            // 2) 绑定 BetterModel 渲染体到锚点
+            // 依据模型 hitbox 尺寸缩放实体碰撞箱（狼默认 0.6×0.85，鲸鱼娘模型约 2.3 格高）
+            applyHitboxScale(anchor);
+            // 2) 绑定 BetterModel 渲染体到狼锚点
             PlatformEntity platform = BukkitAdapter.adapt(anchor);
             this.tracker = BetterModel.model(config.betterModelId())
                     .map(r -> r.getOrCreate(platform))
@@ -89,6 +105,8 @@ public final class BetterModelPetBody implements PetBody {
                         + "，已回退到盔甲架兜底");
                 return false;
             }
+            this.lastSampleLoc = anchor.getLocation().clone();
+            this.lastSampleMs = System.currentTimeMillis();
             return true;
         } catch (Throwable t) {
             plugin.getLogger().warning("生成 BetterModel 鲸鱼娘失败：" + t.getMessage() + "，已回退兜底");
@@ -98,6 +116,17 @@ public final class BetterModelPetBody implements PetBody {
             anchor = null;
             tracker = null;
             return false;
+        }
+    }
+
+    /** 按模型 hitbox 尺寸缩放狼实体（影响真实碰撞箱与右键命中范围）。 */
+    private void applyHitboxScale(Wolf wolf) {
+        try {
+            AttributeInstance scale = wolf.getAttribute(Attribute.SCALE);
+            if (scale != null) {
+                scale.setBaseValue(Math.max(0.1, config.modelHitboxScale()));
+            }
+        } catch (Throwable ignored) {
         }
     }
 
@@ -120,13 +149,15 @@ public final class BetterModelPetBody implements PetBody {
             }
         }
         anchor = null;
+        running = false;
+        lastSampleLoc = null;
     }
 
     /**
      * 关闭锚点上的 BetterModel tracker 注册表（同时清空实体的 modelData 持久化数据）。
      * 供 despawn 与孤儿清扫共用；BetterModel 不可用或异常时静默忽略。
      */
-    static void closeTrackers(ArmorStand anchor) {
+    static void closeTrackers(LivingEntity anchor) {
         if (anchor == null) {
             return;
         }
@@ -172,7 +203,14 @@ public final class BetterModelPetBody implements PetBody {
 
     @Override
     public void setFollow(boolean follow) {
-        // 跟随统一由 followTick 手动驱动；此处仅记录语义，无实体 AI 需操作
+        this.follow = follow;
+        // 狼 AI：坐下即原地等待，起身即恢复跟随主人
+        if (anchor != null && anchor.isValid()) {
+            try {
+                anchor.setSitting(!follow);
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     @Override
@@ -182,12 +220,69 @@ public final class BetterModelPetBody implements PetBody {
         }
         Location ownerLoc = owner.getLocation();
         if (!anchor.getWorld().equals(ownerLoc.getWorld())) {
+            // 跨世界：原版狼需要主人跨维度时才会自行传送，这里直接兜底拉过来
             anchor.teleport(findSafe(ownerLoc));
+        } else {
+            double distance = anchor.getLocation().distance(ownerLoc);
+            // 普通距离交给狼 AI 寻路跟随（会产生真实的 walk / run 移动状态）；
+            // 只有距离过远或卡住才兜底传送，避免退回「纯传送跟随」
+            double teleportDistance = Math.max(8.0, config.modelWolfTeleportDistance());
+            if (distance > teleportDistance) {
+                anchor.teleport(findSafe(ownerLoc));
+                running = false;
+                lastSampleLoc = anchor.getLocation().clone();
+                lastSampleMs = System.currentTimeMillis();
+            }
+        }
+        updateMoveAnimation();
+    }
+
+    /**
+     * 按真实移动速度驱动「奔跑」动画：模型内置 idle / walk / run 三套动画，
+     * idle / walk 由 BetterModel 依据实体移动状态自动播放，run 在采样速度超过阈值时叠加。
+     */
+    private void updateMoveAnimation() {
+        if (tracker == null || anchor == null || !anchor.isValid()) {
             return;
         }
-        double distance = config.armorStandFollowDistance();
-        if (anchor.getLocation().distanceSquared(ownerLoc) > distance * distance) {
-            anchor.teleport(findSafe(ownerLoc));
+        long now = System.currentTimeMillis();
+        Location loc = anchor.getLocation();
+        if (lastSampleLoc == null || lastSampleMs <= 0) {
+            lastSampleLoc = loc.clone();
+            lastSampleMs = now;
+            return;
+        }
+        long dt = now - lastSampleMs;
+        if (dt < 80L) {
+            return;
+        }
+        double dx = loc.getX() - lastSampleLoc.getX();
+        double dz = loc.getZ() - lastSampleLoc.getZ();
+        double horizontal = Math.sqrt(dx * dx + dz * dz);
+        double ticks = Math.max(1.0, dt / 50.0);
+        double speedPerTick = horizontal / ticks;
+        lastSampleLoc = loc.clone();
+        lastSampleMs = now;
+
+        String runAnim = config.animationName("run");
+        if (runAnim == null || runAnim.isBlank()) {
+            runAnim = "run";
+        }
+        boolean fast = speedPerTick >= config.modelRunSpeedThreshold() && follow;
+        if (fast && !running) {
+            try {
+                running = tracker.animate(runAnim, AnimationModifier.builder()
+                        .type(AnimationIterator.Type.LOOP)
+                        .build());
+            } catch (Throwable ignored) {
+                running = false;
+            }
+        } else if (!fast && running) {
+            try {
+                tracker.stopAnimation(runAnim);
+            } catch (Throwable ignored) {
+            }
+            running = false;
         }
     }
 
@@ -224,7 +319,7 @@ public final class BetterModelPetBody implements PetBody {
 
     @Override
     public double floatTextAnchor() {
-        // 锚点是不可见盔甲架（高度约 0），用配置高度作为悬浮字头顶基准
+        // 狼实体被隐藏且高度按模型缩放，使用配置高度作为悬浮字头顶基准
         return config.floatTextHeight();
     }
 }

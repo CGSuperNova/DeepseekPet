@@ -26,9 +26,19 @@
   `tracker.animate(name, AnimationModifier.DEFAULT_WITH_PLAY_ONCE, cb)`（`DEFAULT_WITH_PLAY_ONCE`
   是 record 静态字段，非枚举）；`tracker.despawn()`。
   已移除 ItemsAdder / Citizens 依赖与 `ItemsAdderBody`/`CitizensBody`/`CitizensInteractListener`。
-  `BetterModelPetBody` 用「不可见盔甲架锚点 + BetterModel Tracker」，不可用/模型缺失时回退
-  `ArmorStandBody` 兜底。新增 `model.*` 配置段（provider/bettermodel-id/float-text-height/
-  hitbox-bones/animations）。
+  `BetterModelPetBody` 现在以「被驯服的狼实体」作锚点（狼 AI 跟随，`/dp follow off` 即坐下；
+  `Attribute.SCALE` 按 `model.hitbox-scale` 缩放真实碰撞箱；隐藏原版渲染），BetterModel 负责渲染；
+  动画：`idle`/`walk` 由 BetterModel 自动驱动，`run` 由 `BetterModelPetBody` 按速度阈值切换；
+  不可用/模型缺失时回退 `ArmorStandBody` 兜底。新增 `model.*` 配置段（provider/bettermodel-id/
+  float-text-height/hitbox-bones/hitbox-scale/wolf-teleport-distance/run-speed-threshold/animations）。
+  `model/add-animations.py` 可往 bbmodel 写入 idle/walk/run 动画；`model/embed-texture.py` 重嵌贴图。
+
+## Premium 扩展约定
+- 主动反馈系统（`premium/proactive/*`，`/aiwatch` 命令在 premium `plugin.yml`）：独立于被动问答，
+  配置在 `config.yml` 的 `proactive.*`；`BehaviorCollector` 主线程仅 O(1) 更新（聊天事件切主线程），
+  AI/RAG 调用在异步线程、回主线程投递；影子模式、指标、预算/限流、失败降级预设/沉默。
+- 鲸鱼娘商店（`premium/shop/PetShopManager` + common `PetShopBridge`）：`DialogGui` 主界面按
+  `core.petShop()` 是否存在动态显示入口；当前仅 `petbag-upgrade`，复用 `PetBagBridge.upgrade`。
 
 ## 文案约定
 - 面向玩家的 UI/系统文案走 `core.lang().c(key, fallback)` / `tf`，fallback 保持中文；

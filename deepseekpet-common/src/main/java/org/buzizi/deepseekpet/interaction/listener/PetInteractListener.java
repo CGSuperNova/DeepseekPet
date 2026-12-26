@@ -1,5 +1,6 @@
 package org.buzizi.deepseekpet.interaction.listener;
 
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -10,6 +11,10 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.buzizi.deepseekpet.DeepseekPetCore;
 import org.buzizi.deepseekpet.avatar.PetInstance;
+
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 右键点击鲸鱼娘：
@@ -24,6 +29,8 @@ import org.buzizi.deepseekpet.avatar.PetInstance;
 public final class PetInteractListener implements Listener {
 
     private final DeepseekPetCore core;
+    /** 同一玩家同一 tick 只处理一次交互（狼实体可能同时触发 INTERACT 与 INTERACT_AT）。 */
+    private final Map<UUID, Integer> lastHandledTick = new ConcurrentHashMap<>();
 
     public PetInteractListener(DeepseekPetCore core) {
         this.core = core;
@@ -51,6 +58,14 @@ public final class PetInteractListener implements Listener {
         Player player = event.getPlayer();
         // 只有主人能交互
         if (!pet.owner().getUniqueId().equals(player.getUniqueId())) {
+            return;
+        }
+        // 狼实体可能同时触发 PlayerInteractEntityEvent 与 PlayerInteractAtEntityEvent，
+        // 同一 tick 内去重，避免一次右键重复打开 GUI / 重复进入喂食确认
+        int tick = Bukkit.getServer().getCurrentTick();
+        Integer last = lastHandledTick.put(player.getUniqueId(), tick);
+        if (last != null && last == tick) {
+            event.setCancelled(true);
             return;
         }
         event.setCancelled(true);

@@ -20,6 +20,7 @@ import org.buzizi.deepseekpet.communication.post.ReplyPostProcessor;
 import org.buzizi.deepseekpet.platform.command.DeepseekPetCommand;
 import org.buzizi.deepseekpet.platform.extension.BoardRegistry;
 import org.buzizi.deepseekpet.platform.extension.PetBagBridge;
+import org.buzizi.deepseekpet.platform.extension.PetShopBridge;
 import org.buzizi.deepseekpet.context.PlayerContextBuilder;
 import org.buzizi.deepseekpet.platform.config.ConfigManager;
 import org.buzizi.deepseekpet.avatar.PetInstance;
@@ -71,6 +72,7 @@ public final class DeepseekPetCore {
     private MoodReactionService moodReaction;
     private AfkManager afk;
     private volatile PetBagBridge petBag;
+    private volatile PetShopBridge petShop;
     private EventRegistry events;
     private InteractionService interactions;
     private PromptService promptService;
@@ -476,6 +478,16 @@ public final class DeepseekPetCore {
     /** 由 Premium 在注册背包功能时注入实现。 */
     public void setPetBag(PetBagBridge petBag) {
         this.petBag = petBag;
+    }
+
+    /** 鲸鱼娘商店桥（Premium 注入；Free 为 null）。 */
+    public PetShopBridge petShop() {
+        return petShop;
+    }
+
+    /** 由 Premium 在注册商店功能时注入实现。 */
+    public void setPetShop(PetShopBridge petShop) {
+        this.petShop = petShop;
     }
 
     public EventRegistry events() {

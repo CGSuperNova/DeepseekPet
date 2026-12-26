@@ -34,6 +34,26 @@ public interface PetBagBridge {
     /** 升级背包；返回结果描述（是否成功及原因）。 */
     UpgradeResult upgrade(Player player);
 
+    /** 最高等级（默认 4 级，对应 9/18/27/36 格）。 */
+    default int maxLevel() {
+        return 4;
+    }
+
+    /** 升到下一级需要的金币（已最高级或无需金币返回 0）。 */
+    default int nextUpgradeCost(Player player) {
+        return 0;
+    }
+
+    /** 升到下一级需要的自定义变量占位符（无要求返回空字符串）。 */
+    default String nextUpgradeRequirement(Player player) {
+        return "";
+    }
+
+    /** 升到下一级后的容量（已最高级返回当前容量）。 */
+    default int nextLevelSize(Player player) {
+        return size(player);
+    }
+
     /** 打开背包 GUI。 */
     void openGui(Player player);
 

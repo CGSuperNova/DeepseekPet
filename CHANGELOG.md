@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- 新增模型实体化（Free / Premium 均含）：BetterModel 锚点由不可见盔甲架改为**被驯服的狼实体**，
+  使用狼 AI 跟随/寻路/坐下（`/dp follow off` 即坐下等待），按 `model.hitbox-scale` 缩放真实碰撞箱，
+  原版外观隐藏、命中/右键交互复用狼实体；模型新增 `idle` / `walk` / `run` 三套循环动画，
+  `idle` / `walk` 由 BetterModel 自动驱动，`run` 按实际移动速度阈值（`model.run-speed-threshold`）切换；
+  新增 `model/hitbox-scale`、`model/wolf-teleport-distance`、`model/run-speed-threshold`、`model.animations.run` 配置，
+  并为 `model/whalechan.bbmodel` 生成对应动画（脚本 `model/add-animations.py`）。
+- 新增主动反馈系统（Premium 专有，独立于被动问答管线）：行为采集（移动按距离/间隔采样，不存聊天内容）→
+  `PlayerStateStore` 轻量状态与环形事件缓冲 → `ActivityStateMachine`（IDLE/EXPLORING/MINING/BUILDING/COMBAT/
+  DEAD/STUCK/INTERACTING）→ 6 个触发器（卡住/迷路、反复失败、生存危机、新手困惑、活动停滞、首次进入）→
+  `DecisionEngine`（冷却/连续忽略降频与静默/勿打扰/关键操作/权限与世界/静默时段/同一原因降级）→
+  `ProactiveContextBuilder`（状态摘要 + 玩家画像 + 按触发类型 RAG 检索）→ 云端 AI（异步、超时重试、
+  JSON 校验、失败降级预设/沉默）→ 主线程投递（聊天栏 / ActionBar）。支持影子模式、指标统计与
+  `/aiwatch state|stats|shadow|test` 调试命令；新增 `config.yml` 的 `proactive.*` 配置段（含阈值、冷却、
+  AI 预算、RAG、静默时段等）。
+- 新增鲸鱼娘商店（Premium 专有）：主界面新增「鲸鱼娘商店」入口与独立商店页（`PetShopBridge` 扩展点 +
+  `PetShopManager`），当前仅上架「鲸鱼娘背包升级」，展示当前/升级后等级容量、金币价格与附加条件并直接复用
+  背包升级逻辑（`petbag.upgrade`）；新增 `shop.enabled` 配置与中英文商店文案。
 - 新增模型渲染层统一到 **BetterModel**：移除对 ItemsAdder 与 Citizens 的强依赖，
   采用「锚点实体负责移动 + BetterModel 负责渲染与交互」的分层；新增 `model.*` 配置
   （`provider` / `bettermodel-id` / `float-text-height` / `hitbox-bones` / `animations`），

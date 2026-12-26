@@ -42,8 +42,13 @@ root
 ```
 
 > 骨骼名可自由用于动画；`config.yml` 的 `model.hitbox-bones` 留空时交互回退到
-> 「锚点实体右键」，不依赖特定骨骼名。动画名 `idle` / `walk` / `pat` / `hug`
-> 对应 `model.animations.*`，当前模型未内置动画（缺失时静默降级）。
+> 「锚点实体右键」，不依赖特定骨骼名。
+>
+> **内置动画（已由 `model/add-animations.py` 生成）**：`idle`（2.4s 呼吸/尾巴轻摆）、
+> `walk`（0.8s 四肢交替）、`run`（0.5s 大幅摆臂迈腿 + 前倾）。
+> 插件侧：锚点为被驯服的狼实体（狼 AI 跟随），`idle`/`walk` 由 BetterModel 按实体移动状态
+> 自动驱动，`run` 由 `BetterModelPetBody` 按移动速度采样叠加；逻辑动作 `pat` / `hug` 仍对应
+> `model.animations.*`（模型未内置时静默降级）。
 
 ## 方向说明（重要）
 

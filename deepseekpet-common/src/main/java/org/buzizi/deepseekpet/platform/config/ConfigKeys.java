@@ -48,6 +48,9 @@ public final class ConfigKeys {
     public static final String MODEL_FLOAT_HEIGHT = "model.float-text-height";
     public static final String MODEL_HITBOX_BONES = "model.hitbox-bones";
     public static final String MODEL_ANIMATIONS = "model.animations";
+    public static final String MODEL_HITBOX_SCALE = "model.hitbox-scale";
+    public static final String MODEL_WOLF_TELEPORT_DIST = "model.wolf-teleport-distance";
+    public static final String MODEL_RUN_SPEED_THRESHOLD = "model.run-speed-threshold";
 
     public static final String ATTACK_ENABLED = "attack.enabled";
     public static final String ATTACK_COOLDOWN = "attack.cooldown-seconds";

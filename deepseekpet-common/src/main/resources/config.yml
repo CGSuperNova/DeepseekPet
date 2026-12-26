@@ -66,10 +66,17 @@ model:
   float-text-height: 2.5
   # 参与交互命中的骨骼名列表；留空则回退到「锚点实体右键」交互
   hitbox-bones: []
+  # 狼锚点按模型 hitbox 尺寸缩放的倍率（狼默认约 0.6×0.85 格；2.4 倍≈1.4×2.0 格，贴近模型体量）
+  hitbox-scale: 2.4
+  # 狼 AI 自行寻路跟随；当与主人距离超过该值（格）时才兜底传送
+  wolf-teleport-distance: 24
+  # 水平移动速度超过该值（格/tick）时播放 run 动画（idle / walk 由 BetterModel 自动驱动）
+  run-speed-threshold: 0.2
   # 逻辑动作 → .bbmodel 动画名映射；缺失/留空表示该动作不播放动画（静默降级）
   animations:
     idle: "idle"
     walk: "walk"
+    run: "run"
     pat: "pat"
     hug: "hug"
 
@@ -210,6 +217,127 @@ petbag:
     level-4:
       cost: 20000
       require-placeholder: "%player_level%"
+
+# ============================================================
+# 鲸鱼娘商店（Premium 专有）
+# 主界面「鲸鱼娘商店」入口；当前上架：鲸鱼娘背包升级（复用 petbag.upgrade 配置）
+# ============================================================
+shop:
+  enabled: true
+
+# ============================================================
+# 主动反馈系统（Premium 专有）
+# 独立管线：行为采集 → 状态 → 触发器 → 决策 → 上下文 → RAG/AI → 投递。
+# 主动提示不会影响原有被动问答；默认建议先用 shadow-mode 观察误报。
+# ============================================================
+proactive:
+  # 全局开关
+  enabled: true
+  # 影子模式：只记录「本应触发什么」到日志，不实际向玩家发送（上线灰度推荐 true）
+  shadow-mode: false
+  # 需要该权限才接收主动反馈（留空则不检查）
+  permission: "deepseekpet.proactive"
+  worlds:
+    # 允许的世界（留空 = 所有世界）
+    allow: []
+    # 禁止的世界
+    deny: []
+  # 行为采样配置（PlayerMoveEvent 按距离阈值 + 间隔采样，忽略仅转头）
+  sampling:
+    move-min-distance: 0.5
+    move-min-interval-ms: 150
+  # 每个玩家的事件环形缓冲长度（只记录事件类型，不保存聊天内容）
+  event-buffer-size: 24
+  # 决策与打扰控制
+  decision:
+    # 发出主动提示后等待玩家回应的时长（秒）；超时记为一次忽略
+    engage-window-seconds: 90
+    # 全局最小间隔（秒）
+    global-cooldown-seconds: 45
+    # 连续忽略达到该次数后开始拉长冷却（倍率 1~4）
+    ignore-threshold: 1
+    # 连续忽略达到该次数后静默
+    silence-after-ignores: 4
+    # 静默时长（分钟）
+    silence-minutes: 10
+    # 同一原因多次触发的降级窗口（分钟）：首次完整 → 第二次极简 → 第三次起静默
+    repeat-window-minutes: 30
+    # 每小时最多发送条数
+    hourly-limit: 8
+    # 静默时段（HH:mm，留空 = 不启用）；支持跨午夜，如 23:00 ~ 08:00
+    quiet-hours:
+      start: ""
+      end: ""
+    # 战斗 / 死亡 / 刚受伤时勿打扰
+    block-during-combat: true
+    # 生存危机（priority>=90）是否允许在战斗中穿透
+    crisis-bypass-combat: true
+  # 触发器（每个触发器可单独配置 enabled / 阈值 / 冷却 / 优先级 / use-ai）
+  triggers:
+    stuck:
+      enabled: true
+      priority: 60
+      cooldown-seconds: 180
+      # 原地停留超过该秒数（且无界面/聊天操作）视为卡住/迷路
+      seconds: 45
+      use-ai: false
+    repeated-failure:
+      enabled: true
+      priority: 85
+      cooldown-seconds: 300
+      # 时间窗（秒）内同区域死亡达到 deaths 次触发
+      window-seconds: 600
+      deaths: 2
+      radius: 24
+      use-ai: true
+    survival-crisis:
+      enabled: true
+      priority: 95
+      cooldown-seconds: 120
+      health-percent: 30
+      food-threshold: 6
+      durability-percent: 15
+      use-ai: false
+    newbie-confusion:
+      enabled: true
+      priority: 70
+      cooldown-seconds: 240
+      window-seconds: 60
+      # 窗口内反复打开界面达到该次数
+      container-opens: 3
+      use-ai: true
+    activity-stall:
+      enabled: true
+      priority: 40
+      cooldown-seconds: 600
+      mining-seconds: 120
+      building-seconds: 180
+      fishing-seconds: 120
+      use-ai: false
+    first-visit:
+      enabled: true
+      priority: 30
+      cooldown-seconds: 600
+      use-ai: false
+  # 云端 AI（规则层能直接解决的场景使用预设台词，不调用云端）
+  ai:
+    enabled: true
+    timeout-seconds: 20
+    max-retries: 1
+    max-tokens: 320
+    # 每玩家每小时最多 AI 调用次数
+    hourly-limit: 30
+    # 全服每日 AI 调用预算（粗略 token 成本控制）
+    daily-budget-calls: 500
+    # AI 失败 / 沉默时是否降级为规则预设台词（false = 直接沉默）
+    fallback-preset: true
+  # 本地 RAG 检索（按触发类型过滤检索）
+  rag:
+    # 每条主动反馈最多带入的检索片段数（0 = 不检索）
+    top-k: 3
+  # 投递通道：auto（高优先级聊天栏 / 低优先级 ActionBar）/ chat / actionbar
+  dispatcher:
+    channel: "auto"
 
 messages:
   # 各种提示文本（可自行汉化）

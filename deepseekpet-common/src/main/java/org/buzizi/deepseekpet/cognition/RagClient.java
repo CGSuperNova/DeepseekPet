@@ -42,6 +42,37 @@ public final class RagClient {
         }
     }
 
+    /** 只检索不生成（用于主动反馈按触发类型过滤检索知识片段）。 */
+    public List<String> search(String question, int topK) throws Exception {
+        JsonObject body = new JsonObject();
+        body.addProperty("question", question);
+        body.addProperty("top_k", Math.max(1, Math.min(10, topK)));
+        HttpResponse<String> resp = Http.postJson(http, baseUrl + "/search", apiKey, gson.toJson(body), timeoutSeconds);
+        if (resp.statusCode() != 200) {
+            throw new IllegalStateException("RAG 检索接口返回 HTTP " + resp.statusCode());
+        }
+        JsonObject root = JsonParser.parseString(resp.body()).getAsJsonObject();
+        if (!root.has("ok") || !root.get("ok").getAsBoolean()) {
+            String err = root.has("error") ? root.get("error").getAsString() : "检索失败";
+            throw new IllegalStateException(err);
+        }
+        List<String> out = new ArrayList<>();
+        if (root.has("data") && root.get("data").isJsonObject()) {
+            JsonObject data = root.getAsJsonObject("data");
+            if (data.has("sources") && data.get("sources").isJsonArray()) {
+                for (var el : data.getAsJsonArray("sources")) {
+                    String s = el.toString();
+                    if (s.length() > 300) {
+                        s = s.substring(0, 300) + "…";
+                    }
+                    out.add(s);
+                }
+            }
+        }
+        int limit = Math.max(0, Math.min(topK, out.size()));
+        return out.subList(0, limit);
+    }
+
     /**
      * 提问并获取鲸鱼娘风格的回复。
      *

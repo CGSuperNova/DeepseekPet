@@ -165,9 +165,24 @@ public final class ConfigManager {
         return stringList(config, ConfigKeys.MODEL_HITBOX_BONES);
     }
 
-    /** 逻辑动作 → .bbmodel 动画名映射（idle/walk/pat/hug）。 */
+    /** 逻辑动作 → .bbmodel 动画名映射（idle/walk/run/pat/hug）。 */
     public String animationName(String action) {
         return config.getString(ConfigKeys.MODEL_ANIMATIONS + "." + action, "");
+    }
+
+    /** 狼锚点按模型 hitbox 尺寸缩放的倍率（狼默认约 0.6×0.85 格）。 */
+    public double modelHitboxScale() {
+        return Math.max(0.1, config.getDouble(ConfigKeys.MODEL_HITBOX_SCALE, 2.4));
+    }
+
+    /** 狼跟随主人的兜底传送距离（格）；小于该距离交给狼 AI 自行寻路。 */
+    public double modelWolfTeleportDistance() {
+        return Math.max(8.0, config.getDouble(ConfigKeys.MODEL_WOLF_TELEPORT_DIST, 24.0));
+    }
+
+    /** 触发 run 动画的水平移动速度阈值（格/tick）。 */
+    public double modelRunSpeedThreshold() {
+        return Math.max(0.01, config.getDouble(ConfigKeys.MODEL_RUN_SPEED_THRESHOLD, 0.2));
     }
 
     // ---------------------------------------------------------------- ai

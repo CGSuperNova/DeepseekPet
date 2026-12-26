@@ -4,7 +4,9 @@ import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Wolf;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.buzizi.deepseekpet.platform.config.ConfigManager;
 
@@ -109,25 +111,23 @@ public final class PetManager {
     /** 清扫全部已加载世界中的残留锚点（启动延迟调用 + 低频兜底）。 */
     public void cleanupOrphans() {
         for (World world : Bukkit.getWorlds()) {
-            cleanupOrphans(world.getEntitiesByClass(ArmorStand.class));
+            cleanupOrphans(world.getEntitiesByClasses(ArmorStand.class, Wolf.class));
         }
     }
 
     /** 清扫一批实体中的残留锚点（EntitiesLoadEvent 区块加载时调用）。 */
     public void cleanupOrphans(Collection<? extends Entity> entities) {
         for (Entity entity : entities) {
-            if (entity instanceof ArmorStand stand) {
-                cleanupIfOrphan(stand);
-            }
+            cleanupIfOrphan(entity);
         }
     }
 
     /** 清扫指定玩家名下的残留锚点（玩家重新生成鲸鱼娘前调用）。 */
     public void cleanupOrphansOf(UUID ownerId) {
         for (World world : Bukkit.getWorlds()) {
-            for (ArmorStand stand : world.getEntitiesByClass(ArmorStand.class)) {
-                if (ownerId.equals(PetAnchorTag.owner(stand))) {
-                    cleanupIfOrphan(stand);
+            for (Entity entity : world.getEntitiesByClasses(ArmorStand.class, Wolf.class)) {
+                if (ownerId.equals(PetAnchorTag.owner(entity))) {
+                    cleanupIfOrphan(entity);
                 }
             }
         }
@@ -135,10 +135,13 @@ public final class PetManager {
 
     /**
      * 删除不属于任何存活宠物的锚点实体（含 BetterModel tracker 与实体 modelData）。
-     * 非本插件生成的盔甲架没有归属标记，直接跳过。
+     * 支持 BetterModel 的狼锚点与兜底盔甲架锚点；无归属标记的实体直接跳过。
      */
-    private void cleanupIfOrphan(ArmorStand stand) {
+    private void cleanupIfOrphan(Entity stand) {
         if (PetAnchorTag.owner(stand) == null) {
+            return;
+        }
+        if (!(stand instanceof LivingEntity living)) {
             return;
         }
         PetInstance tracked = byEntity.get(stand.getUniqueId());
@@ -149,7 +152,7 @@ public final class PetManager {
             unregister(tracked);
             pets.remove(tracked.owner().getUniqueId(), tracked);
         }
-        BetterModelPetBody.closeTrackers(stand);
+        BetterModelPetBody.closeTrackers(living);
         PetAnchorTag.clear(stand);
         if (stand.isValid()) {
             stand.remove();
