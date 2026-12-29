@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed（Premium 混淆包无法加载）
+
+- 修复 `DeepseekPet-Premium-<version>-obf.jar` 在 Paper 1.21.11 / Java 21/25 上整个插件加载失败的问题
+  （表现为进服不自动生成鲸鱼娘、`/dp show` 无反应、头顶悬浮字不出现）：
+  - 移除 `proguard.pro` 中的 `-dontpreverify`，恢复预校验以重新生成合法 `StackMapTable`，解决
+    `VerifyError: Expecting a stackmap frame at branch target ...`；
+  - 保留 `Signature / InnerClasses / EnclosingMethod` 属性并把共享代码 keep 规则更新为实际包名
+    （`avatar/cognition/communication/context/interaction/platform/status`），解决混淆包启动时的
+    `IllegalStateException: TypeToken must be created with a type argument`（Gson 反射依赖泛型签名）；
+  - 保留数据模型字段名（`-keepclassmembers class * { !static !transient <fields>; }`），
+    避免混淆后 Gson 读写记忆 / 饥饿 / 鲸鱼娘背包等 JSON 与已有数据不兼容。
+
 ### Changed（下一步微调）
 
 - 修复切换世界后模型重新变大：`BetterModelPetBody` 新增 `ensureTrackerState()`，在每个跟随周期校验实体
