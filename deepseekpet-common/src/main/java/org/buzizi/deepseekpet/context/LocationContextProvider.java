@@ -2,6 +2,7 @@ package org.buzizi.deepseekpet.context;
 
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
+import org.buzizi.deepseekpet.platform.util.McNames;
 
 /**
  * 位置 / 所处环境上下文读取器（free 可用）。
@@ -30,7 +31,7 @@ public final class LocationContextProvider implements PlayerContextProvider {
         String worldName = loc.getWorld() == null ? "未知世界" : worldDisplay(loc.getWorld().getName());
         String biome;
         try {
-            biome = loc.getWorld().getBiome(loc).getKey().getKey();
+            biome = McNames.biome(loc.getWorld().getBiome(loc).getKey().getKey());
         } catch (Exception e) {
             biome = "未知生物群系";
         }

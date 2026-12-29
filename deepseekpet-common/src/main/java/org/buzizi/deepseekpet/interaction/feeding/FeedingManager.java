@@ -9,6 +9,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.buzizi.deepseekpet.DeepseekPetCore;
 import org.buzizi.deepseekpet.platform.config.ConfigManager;
 import org.buzizi.deepseekpet.avatar.PetInstance;
+import org.buzizi.deepseekpet.platform.util.McNames;
 import org.buzizi.deepseekpet.platform.util.Text;
 import org.buzizi.deepseekpet.status.HungerStore;
 
@@ -160,7 +161,7 @@ public final class FeedingManager {
             feed(player, pet, material, offHand);
         } else {
             pending.put(playerId, new PendingFeed(pet.entity().getUniqueId(), now));
-            player.sendMessage(Text.color(settings.confirmLine().replace("%food%", material.name())));
+            player.sendMessage(Text.color(settings.confirmLine().replace("%food%", McNames.item(material))));
         }
     }
 
@@ -186,7 +187,7 @@ public final class FeedingManager {
         }
 
         String message = settings.successLine()
-                .replace("%food%", material.name())
+                .replace("%food%", McNames.item(material))
                 .replace("%amount%", String.valueOf(restored))
                 .replace("%hunger%", String.valueOf(next))
                 .replace("%max%", String.valueOf(max));

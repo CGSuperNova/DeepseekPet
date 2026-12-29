@@ -4,6 +4,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.buzizi.deepseekpet.platform.config.ConfigManager;
+import org.buzizi.deepseekpet.platform.util.McNames;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -11,7 +12,7 @@ import java.util.Map;
 /**
  * 背包 + 末影箱内容摘要。free 可用。
  *
- * <p>为控制 prompt 长度，物品名用小写 Material 名 + 数量，超过 200 字符截断。</p>
+ * <p>为控制 prompt 长度，物品名用中文名（{@link McNames}）+ 数量，超过 200 字符截断。</p>
  */
 public final class InventoryContextProvider implements PlayerContextProvider {
 
@@ -48,7 +49,7 @@ public final class InventoryContextProvider implements PlayerContextProvider {
             if (item == null || item.getType().isAir()) {
                 continue;
             }
-            counts.merge(item.getType().name().toLowerCase(), item.getAmount(), Integer::sum);
+            counts.merge(McNames.item(item.getType()), item.getAmount(), Integer::sum);
         }
         if (counts.isEmpty()) {
             return "空";

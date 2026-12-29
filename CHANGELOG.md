@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed（下一步微调）
+
+- 修复切换世界后模型重新变大：`BetterModelPetBody` 新增 `ensureTrackerState()`，在每个跟随周期校验实体
+  `Attribute.SCALE` 并在跨世界切换 / tracker 被 BetterModel 重建时重新绑定 tracker、重新套用 `render-scale` 自定义 scaler。
+- 头顶悬浮字改为 **1 tick 同步一次**：跟随/显示定时器由每 10 tick 调整为每 1 tick 驱动 `tickFollow()` +
+  `syncFloatingText()`，状态文字仍每 10 tick 刷新一次（数值未变不重发）。
+- 主动反馈系统消息输出位置统一为聊天栏：移除 ActionBar 分支（配置 `proactive.dispatcher.channel` 保留兼容但不再生效，
+  默认改为 `chat`）。
+- 新增 Minecraft 中文名称映射：新增 `platform/util/McNames` 与 `lang/mc_zh.yml`（基于 1.21.11 官方 `zh_cn.json`，
+  含 1841 个物品/方块、67 个生物群系、167 个实体、40 个状态效果、44 个附魔）；喂食提示与鲸鱼娘背包自动进食/描述、
+  背包与位置上下文、主动反馈首次进入群系输出、行为事件详情等均改为中文名称（如 `cooked_beef` → 牛排、`plains` → 平原）。
+
 ### Added（设置 / 头顶状态 / 受击反馈）
 
 - 新增鲸鱼娘设置系统：主 GUI 增加「设置」按钮打开独立设置页，集中管理**显示切换、跟随切换、头顶状态开关**，

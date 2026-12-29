@@ -347,9 +347,9 @@ proactive:
   rag:
     # 每条主动反馈最多带入的检索片段数（0 = 不检索）
     top-k: 3
-  # 投递通道：auto（高优先级聊天栏 / 低优先级 ActionBar）/ chat / actionbar
+  # 投递通道：固定为聊天栏（保留配置键兼容旧配置；ActionBar 已不再使用）
   dispatcher:
-    channel: "auto"
+    channel: "chat"
 
 messages:
   # 各种提示文本（可自行汉化）

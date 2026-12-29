@@ -22,6 +22,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
 import org.buzizi.deepseekpet.platform.config.ConfigManager;
 
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -53,6 +54,10 @@ public final class BetterModelPetBody implements PetBody {
     private boolean follow = true;
     /** 当前是否正在播放 run（奔跑）动画。 */
     private boolean running;
+    /** 自定义渲染缩放 scaler（缓存实例，便于检测 tracker 被 BetterModel 重置后重新套用）。 */
+    private ModelScaler renderScaler;
+    /** 上次记录的锚点所在世界，用于检测跨世界切换（切换世界后重新绑定 tracker 与缩放）。 */
+    private UUID lastWorldId;
     private Location lastSampleLoc;
     private long lastSampleMs;
 
@@ -110,7 +115,9 @@ public final class BetterModelPetBody implements PetBody {
             // 渲染缩放：BetterModel 默认使用实体缩放（Attribute.SCALE = hitbox-scale），
             // 这里再乘以 render-scale（默认 0.6）把过大的模型按比例调小到约 60%，
             // 同时保留锚点碰撞箱 / 右键命中范围不变。
-            tracker.scaler(ModelScaler.entity().multiply((float) config.modelRenderScale()));
+            this.renderScaler = ModelScaler.entity().multiply((float) config.modelRenderScale());
+            tracker.scaler(renderScaler);
+            this.lastWorldId = anchor.getWorld().getUID();
             this.lastSampleLoc = anchor.getLocation().clone();
             this.lastSampleMs = System.currentTimeMillis();
             return true;
@@ -216,6 +223,7 @@ public final class BetterModelPetBody implements PetBody {
         if (anchor == null || !anchor.isValid()) {
             return;
         }
+        ensureTrackerState();
         // 禁止狼锚点自行选择攻击目标（骨架 / 骷髅等），否则会主动攻击周围的敌对生物
         if (anchor.getTarget() != null) {
             anchor.setTarget(null);
@@ -227,6 +235,8 @@ public final class BetterModelPetBody implements PetBody {
         if (!anchor.getWorld().equals(ownerLoc.getWorld())) {
             // 跨世界：原版狼需要主人跨维度时才会自行传送，这里直接兜底拉过来
             anchor.teleport(findSafe(ownerLoc));
+            // 跨世界传送后 BetterModel 可能重建 tracker 或重置实体缩放，立刻重新绑定并套用缩放
+            ensureTrackerState();
         } else {
             double distance = anchor.getLocation().distance(ownerLoc);
             // 普通距离交给狼 AI 寻路跟随（会产生真实的 walk / run 移动状态）；
@@ -240,6 +250,50 @@ public final class BetterModelPetBody implements PetBody {
             }
         }
         updateMoveAnimation();
+    }
+
+    /**
+     * 维持锚点实体缩放与 tracker 缩放状态：
+     * 跨世界传送 / 区块重载后，实体 Attribute.SCALE 可能被重置，
+     * BetterModel 也可能重建 tracker 并丢失自定义 scaler（表现为模型重新变大），
+     * 因此每次跟随周期都校验并在需要时重新绑定 tracker / 重新套用 render-scale。
+     */
+    private void ensureTrackerState() {
+        if (anchor == null || !anchor.isValid()) {
+            return;
+        }
+        // 1) 确保箭头实体缩放属性未被跨世界重置（影响碰撞箱与 BetterModel 实体缩放基准）
+        try {
+            AttributeInstance scale = anchor.getAttribute(Attribute.SCALE);
+            double target = Math.max(0.1, config.modelHitboxScale());
+            if (scale != null && Math.abs(scale.getBaseValue() - target) > 1e-4) {
+                scale.setBaseValue(target);
+            }
+        } catch (Throwable ignored) {
+        }
+        if (renderScaler == null) {
+            renderScaler = ModelScaler.entity().multiply((float) config.modelRenderScale());
+        }
+        try {
+            UUID worldId = anchor.getWorld().getUID();
+            boolean worldChanged = !worldId.equals(lastWorldId);
+            if (worldChanged) {
+                lastWorldId = worldId;
+            }
+            if (tracker == null || tracker.isClosed() || worldChanged) {
+                PlatformEntity platform = BukkitAdapter.adapt(anchor);
+                EntityTracker fresh = BetterModel.model(config.betterModelId())
+                        .map(r -> r.getOrCreate(platform))
+                        .orElse(null);
+                if (fresh != null) {
+                    tracker = fresh;
+                    tracker.scaler(renderScaler);
+                }
+            } else if (tracker.scaler() != renderScaler) {
+                tracker.scaler(renderScaler);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     /**

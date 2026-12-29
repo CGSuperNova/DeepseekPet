@@ -39,6 +39,7 @@ import org.buzizi.deepseekpet.status.MoodReactionService;
 import org.buzizi.deepseekpet.status.AfkManager;
 import org.buzizi.deepseekpet.platform.event.EventRegistry;
 import org.buzizi.deepseekpet.interaction.action.InteractionService;
+import org.buzizi.deepseekpet.platform.util.McNames;
 import org.buzizi.deepseekpet.platform.util.PluginLog;
 import org.buzizi.deepseekpet.platform.util.Text;
 import org.buzizi.deepseekpet.platform.lang.Lang;
@@ -97,6 +98,7 @@ public final class DeepseekPetCore {
         this.config = new ConfigManager(plugin);
         this.config.reload();
         this.lang = new Lang(config);
+        McNames.load(plugin);
         this.persona = new Persona(config);
         this.memory = new MemoryStore(plugin, config);
         this.chat = new ChatService(plugin, config, persona);
@@ -182,11 +184,19 @@ public final class DeepseekPetCore {
     }
 
     private void startFollowTicker() {
-        // 每 10 tick 驱动一次跟随逻辑，并同步头顶状态悬浮字（心情值 / 饥饿值实时刷新）
-        Bukkit.getScheduler().runTaskTimer(plugin, () -> {
-            refreshPetStatuses();
-            pets.tickFollow();
-        }, 10L, 10L);
+        // 每 1 tick 驱动一次跟随 / 悬浮字同步（头顶悬浮字 1 tick 传送一次，避免跟随滞后）；
+        // 状态悬浮字每 10 tick（0.5 秒）刷新一次即可。
+        Bukkit.getScheduler().runTaskTimer(plugin, new Runnable() {
+            private int statusCounter;
+
+            @Override
+            public void run() {
+                if (statusCounter++ % 10 == 0) {
+                    refreshPetStatuses();
+                }
+                pets.tickFollow();
+            }
+        }, 1L, 1L);
     }
 
     /** 把当前心情值 / 饥饿值同步到每只鲸鱼娘的头顶状态悬浮字（数值未变不重发）。 */
