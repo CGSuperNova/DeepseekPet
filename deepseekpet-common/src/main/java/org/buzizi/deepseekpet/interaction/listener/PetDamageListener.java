@@ -6,8 +6,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityBreedEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityEnterLoveModeEvent;
 import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.util.Vector;
 import org.buzizi.deepseekpet.DeepseekPetCore;
@@ -119,6 +121,26 @@ public final class PetDamageListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPetAttack(EntityDamageByEntityEvent event) {
         if (core.pets().byEntity(event.getDamager()) != null) {
+            event.setCancelled(true);
+        }
+    }
+
+    /**
+     * 禁止鲸鱼娘的狼锚点进入求偶状态：
+     * 原版狼可被任何玩家用肉类喂食进入 love mode，两只不同主人的鲸鱼娘会被喂到繁殖生出小狼。
+     */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onEnterLoveMode(EntityEnterLoveModeEvent event) {
+        if (core.pets().byEntity(event.getEntity()) != null) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** 兜底：阻止任何以鲸鱼娘为亲本的繁殖，避免产出野生小狼。 */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onBreed(EntityBreedEvent event) {
+        if (core.pets().byEntity(event.getMother()) != null
+                || core.pets().byEntity(event.getFather()) != null) {
             event.setCancelled(true);
         }
     }

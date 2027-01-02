@@ -5,12 +5,12 @@
 | author      = buzizi
 | version     = 1.0.0
 | api         = Paper 1.21.11
-| depends     = ItemsAdder 4.x（+ ProtocolLib）
+| depends     = BetterModel 2.1+（可选，缺失时回退原版盔甲架）、PlaceholderAPI（可选）、Vault（可选）
 | license     = MIT（角色素材遵循 deepseek-whalechan 的 CC BY-NC-SA 4.0）
 }}
 
-'''DeepseekPet''' 是一个基于 Paper 1.21.11 与 ItemsAdder 的鲸鱼娘宠物插件。
-它为每个玩家生成一只会跟随、会聊天、会答疑的「鲸鱼娘」，并提供 free / premium 双版本。
+'''DeepseekPet''' 是一个基于 Paper 1.21.11 的鲸鱼娘宠物插件。
+它为每个玩家生成一只会跟随、会聊天、会答疑、会主动关心的「鲸鱼娘」，并提供 Free / Premium 双版本。
 
 == 概述 ==
 
@@ -18,25 +18,28 @@
 [https://github.com/DeepSeekAI/deepseek-whalechan deepseek-whalechan]
 （非 DeepSeek 官方出品）。
 
-插件的四大能力：
+核心能力：
 
-# '''模型'''：Minecraft 方块风格的鲸鱼娘 3D 模型（BlockBench 源文件）。
-# '''实体'''：通过 ItemsAdder 自定义实体加载，移动/跟随复用原版狼 AI。
-# '''问答'''：本地检索（RAG）+ 云端生成，并套用鲸鱼娘角色卡。
-# '''行为'''：悬浮字、交互 GUI、对话框、持久记忆、定时/条件随机台词、收起/释放。
+# '''模型与实体'''：BetterModel 渲染方块风鲸鱼娘模型，移动/跟随复用原版狼 AI；BetterModel 不可用时回退原版盔甲架。
+# '''对话与认知'''：本地 RAG 检索 + 云端生成，套用分层角色卡；RAG 离线时可直连大模型兜底。
+# '''状态与互动'''：饱食度、五级心情、喂食、摸头/捏脸/抱抱/背起、攻击反馈；头顶实时显示心情值与饥饿值。
+# '''GUI 与设置'''：Dialog GUI 主界面 / 对话 / 互动 / 设置 / 商店页面，<code>/dp settings</code> 快速切换显示、跟随与头顶状态。
+# '''Premium 扩展'''：鲸鱼娘背包、鲸鱼娘商店、长期记忆摘要、语义记忆、PAPI/CMI/自定义信息、进食表现、主动反馈系统。
 
 == 环境要求 ==
 
 {| class="wikitable"
-! 组件 !! 版本
+! 组件 !! 版本 / 说明
 |-
 | Paper || 1.21.11
 |-
 | Java || 21
 |-
-| ItemsAdder || 4.x（基于 4.0.15 开发）
+| BetterModel || 2.1+（可选；需放置 <code>whalechan.bbmodel</code>，缺失时自动回退原版盔甲架）
 |-
-| ProtocolLib || ItemsAdder 自带依赖
+| PlaceholderAPI || 可选（Premium 的 PAPI / CMI / 自定义变量需要）
+|-
+| Vault || 可选（金币读取与鲸鱼娘背包金币升级需要）
 |-
 | Python || 3.10+（运行 rag-bridge）
 |-
@@ -47,20 +50,19 @@
 
 === 1. 安装插件 ===
 
-# 安装 Paper 1.21.11、ItemsAdder 4.x（及 ProtocolLib）。
-# 将构建出的 jar 放入 <code>plugins/</code>（free 与 premium 二选一）。
+# 安装 Paper 1.21.11。使用 BetterModel 时同时安装 BetterModel 插件。
+# 将构建出的 jar 放入 <code>plugins/</code>（Free 与 Premium 二选一，插件名同为 <code>DeepseekPet</code>，不可同时安装）。
 # 启动服务器生成默认配置。
 
-=== 2. 导入模型 ===
+=== 2. 部署模型（BetterModel） ===
 
-参见 [[#模型导入|模型导入]] 一节，简要步骤：
+# 将 <code>model/whalechan.bbmodel</code> 复制到 <code>plugins/BetterModel/models/whalechan.bbmodel</code>。
+# 在服务器执行 <code>/bettermodel reload</code>（或重启）。
+# 确认 <code>config.yml</code> 中 <code>model.provider</code> 为 <code>bettermodel</code>、<code>model.bettermodel-id</code> 为 <code>whalechan</code>。
+# 若模型加载失败或 BetterModel 未启用，插件会自动回退到原版盔甲架兜底（<code>fallback.armorstand</code>）。
 
-# 用 BlockBench（≥4.1.5）+ ItemsAdder 扩展打开 <code>model/whalechan.bbmodel</code>；
-# <code>File → Convert Project</code> → 选 <code>ItemsAdder Entity Model</code>；
-# 导出得到 <code>.iaentitymodel</code>；
-# 与 <code>whalechan.png</code>、<code>configs/whalechan.yml</code> 一起放入
-   <code>plugins/ItemsAdder/contents/whalechan/</code>；
-# 服务器内执行 <code>/iazip</code>。
+模型文件已内嵌贴图与 <code>idle</code> / <code>walk</code> / <code>run</code> 三套动画；<code>pat</code> / <code>hug</code> 等互动动画缺失时会安全跳过。
+详见 <code>model/EXPORT.md</code>。
 
 === 3. 部署 rag-bridge ===
 
@@ -68,67 +70,50 @@
 cd rag-bridge
 py -m pip install -r requirements.txt
 copy .env.example .env
-py ingest.py       # 可选：放入 data/ 文档后建索引
 py server.py       # 默认 127.0.0.1:8100
 </pre>
 
-== 配置 ==
-
-配置文件位于 <code>plugins/DeepseekPet/</code>：
-
-* <code>config.yml</code> — 主配置；
-* <code>persona.yml</code> — 鲸鱼娘角色卡；
-* <code>ambient.yml</code> — 随机台词规则。
-
-=== config.yml 关键项 ===
-
-{| class="wikitable"
-! 路径 !! 默认值 !! 说明
-|-
-| <code>pet.entity-id</code> || <code>whalechan:whalechan</code> || ItemsAdder 实体 id
-|-
-| <code>pet.name-format</code> || <code>玩家 %player% 的鲸鱼娘</code> || 头顶悬浮字格式
-|-
-| <code>ai.rag-url</code> || <code>http://127.0.0.1:8100</code> || rag-bridge 地址
-|-
-| <code>ai.memory-max-turns</code> || <code>20</code> || 每个玩家保留的最近对话轮数
-|-
-| <code>ambient.check-interval-seconds</code> || <code>30</code> || 随机台词检查间隔
-|}
-
-=== 角色卡 ===
-
-角色卡（<code>persona.yml</code> 与 <code>rag-bridge/persona.txt</code>）决定了鲸鱼娘的
-说话风格：元气可爱、有点小傲娇、爱白米饭，知识类问题会依据检索资料回答，
-闲聊则按角色人格自由发挥。
+<code>config.yml</code> 中 <code>ai.rag-url</code> 指向该服务；<code>ai.rag-api-key</code> 对应 <code>.env</code> 里的 <code>API_KEYS</code>。
 
 == 指令 ==
 
 {| class="wikitable"
 ! 指令 !! 说明 !! 权限
 |-
-| <code>/dp show</code> || 召唤鲸鱼娘 || deepseekpet.use
+| <code>/dp show</code> || 召唤 / 显示鲸鱼娘 || deepseekpet.use
 |-
-| <code>/dp hide</code> || 收起鲸鱼娘 || deepseekpet.use
+| <code>/dp hide</code> || 收起 / 隐藏鲸鱼娘 || deepseekpet.use
 |-
 | <code>/dp toggle</code> || 显示 / 隐藏切换 || deepseekpet.use
 |-
-| <code>/dp follow [on|off]</code> || 切换跟随 || deepseekpet.use
+| <code>/dp follow [on&#124;off]</code> || 切换跟随 || deepseekpet.use
 |-
 | <code>/dp gui</code> || 打开鲸鱼娘主界面（Dialog API） || deepseekpet.use
+|-
+| <code>/dp settings [display&#124;follow&#124;status] [on&#124;off]</code> || 打开设置界面，或切换显示 / 跟随 / 头顶状态 || deepseekpet.use
 |-
 | <code>/dp tp pettoplayer</code> || 把鲸鱼娘传送到你身边 || deepseekpet.use
 |-
 | <code>/dp tp playertopet</code> || 把自己传送到鲸鱼娘身边 || deepseekpet.use
 |-
+| <code>/dp interact &lt;行为&gt;</code> || 执行互动（pat / pinch / hug / carry） || deepseekpet.use
+|-
+| <code>/dp execute &lt;事件&gt; &lt;玩家&#124;all&gt; [-f]</code> || 手动触发事件（<code>-f</code> 强制覆盖进行中的事件） || deepseekpet.admin
+|-
 | <code>/dp end</code> || 结束与鲸鱼娘的对话 || deepseekpet.use
 |-
 | <code>/dp hunger</code> || 查看饱食度 || deepseekpet.use
 |-
-| <code>/dp info</code> || 查看版本 || deepseekpet.use
+| <code>/dp petbag [open&#124;info&#124;upgrade]</code> || 鲸鱼娘背包（仅 Premium；Free 提示不可用） || deepseekpet.use
 |-
 | <code>/dp reload</code> || 重载配置 || deepseekpet.admin
+|-
+| <code>/dp info</code> || 查看版本 || deepseekpet.use
+|-
+| <code>/aiwatch &lt;state [玩家]&#124;stats&#124;shadow [on&#124;off&#124;auto]&#124;test [玩家]&gt;</code> || 主动反馈调试（仅 Premium；stats / shadow / test 及查看他人状态需管理员） || deepseekpet.admin
 |}
+
+> 说明：基础指令在 <code>plugin.yml</code> 中声明需要 <code>deepseekpet.use</code>（默认所有人），当前实现未逐个强制校验该节点；<code>/dp reload</code>、<code>/dp execute</code> 与 <code>/aiwatch</code> 的管理操作会校验 <code>deepseekpet.admin</code>。
 
 == 权限 ==
 
@@ -137,221 +122,316 @@ py server.py       # 默认 127.0.0.1:8100
 |-
 | <code>deepseekpet.use</code> || 所有人 || 使用基础功能
 |-
-| <code>deepseekpet.admin</code> || OP || 管理功能（reload 等）
+| <code>deepseekpet.admin</code> || OP || 管理功能（reload / execute / aiwatch 管理等）
+|-
+| <code>deepseekpet.proactive</code> || 所有人 || 接收主动反馈（Premium；可用 <code>proactive.permission</code> 调整）
 |}
 
-== 模型导入 ==
+== 实体与模型 ==
 
-模型源文件：
+* 锚点：被驯服的狼（禁止主动选择目标 / 攻击其他生物），负责移动与跟随；跨世界时兜底传送。
+* 渲染：BetterModel 按 <code>model.bettermodel-id</code> 加载模型，缩放由 <code>hitbox-scale</code> 与 <code>render-scale</code>（默认 0.6）叠加控制；跨世界后自动校验并重新套用缩放。
+* 兜底：BetterModel 不可用或模型缺失时使用原版盔甲架，超出距离传送跟随。
+* 头顶三层 TextDisplay（按高度分层，互不重合）：
+  * 名字：<code>玩家 XXX 的鲸鱼娘</code>（<code>pet.name-format</code>）；
+  * 状态：<code>心情值: X | 饥饿值: X</code>（<code>status.display</code> / <code>status.format</code>）；
+  * 临时台词：随机台词 / 喂食 / 受击反馈等，若干秒后消失并同步到聊天栏。
+* 悬浮字每 1 tick 同步位置；状态数值每 10 tick 刷新一次（数值未变不重发）。
+* 孤儿锚点清扫：启动后延迟清扫 + 低频兜底清扫 + <code>EntitiesLoadEvent</code> 触发清扫，避免重启/异常停机后残留。
 
-* <code>model/whalechan.bbmodel</code> — BlockBench 模型；
-* <code>model/whalechan.png</code> — 64×64 贴图；
-* <code>model/EXPORT.md</code> — 完整导入步骤。
+== GUI 与设置 ==
 
-模型采用 semi-chibi（约 2.5 头身）方块比例，骨骼分组为
-<code>head</code>、<code>body</code>、<code>left_arm</code>、<code>right_arm</code>、
-<code>left_leg</code>、<code>right_leg</code>、<code>tail</code>。
+<code>/dp gui</code> 或空手右键鲸鱼娘打开基于 Paper Dialog API 的界面：
+
+{| class="wikitable"
+! 页面 !! 内容
+|-
+| 主界面 || 直接显示饱食度、心情、显示状态；按钮：与鲸鱼娘对话、与鲸鱼娘互动、查看鲸鱼娘背包（Premium）、鲸鱼娘商店（Premium 且启用时）、设置
+|-
+| 对话界面 || 状态（思考中/空闲）、最近 6 条记录、文本输入框、发送 / 退出对话
+|-
+| 互动页面 || 互动行为按钮（摸头 / 捏脸 / 抱抱 / 背起）、传送按钮、喂食教程
+|-
+| 设置页面 || 显示 / 隐藏鲸鱼娘、开启 / 关闭跟随、开启 / 关闭头顶状态显示、返回主界面
+|-
+| 商店页面 || Premium 且 <code>shop.enabled</code> 为 true 时显示商品；当前仅「鲸鱼娘背包升级」
+|}
+
+设置页面所有切换立即生效；也可用 <code>/dp settings [display&#124;follow&#124;status] [on&#124;off]</code>，省略开关则自动切换。
 
 == AI 对话与记忆 ==
 
 === 对话流程 ===
 
-# 右键鲸鱼娘 → 打开交互 GUI；
-# 点击「💬 与鲸鱼娘对话」；
-# 在聊天栏输入文字发送给鲸鱼娘；
-# 鲸鱼娘通过 rag-bridge 检索 + 生成后回复（<code>/dp end</code> 结束）。
+# 主界面点击「与鲸鱼娘对话」；
+# 在输入框填写消息并点击「发送」；
+# 插件优先调用 rag-bridge 的 <code>/chat</code> 完成检索 + 生成；
+# RAG 不可用时（按玩家独立熔断 30 秒），若开启 <code>ai.fallback-to-llm</code> 且配置了 LLM <code>api-key</code>，则直连 OpenAI 兼容接口兜底；
+# 回复经「净化 → 空回复兜底 → 长度拆分 → 分条延时发送」后处理。
 
-=== 持久记忆 ===
+注意：模型仅读取 <code>message.content</code>，不会把 <code>reasoning_content</code> 当作回复；内嵌 think 标签会被剥离，正文为空时自动提高 <code>max_tokens</code> 重试一次。
 
-每个玩家的对话历史保存在 <code>plugins/DeepseekPet/memory/&lt;uuid&gt;.json</code>，
-鲸鱼娘会带上最近的对话上下文作答。
+=== 提示词与安全 ===
 
-* '''Free'''：超过 <code>ai.memory-max-turns</code> 后丢弃最旧消息；
-* '''Premium'''：超过上限前先把旧对话概括为长期记忆，存入
-  <code>memory/&lt;uuid&gt;.summary.txt</code>。
+* <code>persona.yml</code> 分层：L1 身份、L2 聊天习惯、L3 颜色语法、L4 场景路由（由 <code>PromptService</code> 按场景拼接）。
+* 角色卡包含「身份不可解除」规则，面对退出角色扮演 / 忽略规则 / 普通助手身份等要求仍保持鲸鱼娘身份；禁止输出思考过程或草稿。
+* 支持中英文界面文案（<code>lang/messages_zh.yml</code>、<code>messages_en.yml</code>），角色台词保持中文。
+* 内置 Minecraft 1.21.11 中文名称映射（<code>platform/util/McNames</code> + <code>lang/mc_zh.yml</code>）：物品/方块、群系、实体、状态效果、附魔，用于喂食提示、背包描述、上下文、主动反馈与行为日志。
 
-=== rag-bridge 接口 ===
-
-{| class="wikitable"
-! 方法 !! 路径 !! 说明
-|-
-| GET || <code>/health</code> || 健康检查
-|-
-| POST || <code>/chat</code> || 鲸鱼娘对话（插件使用）
-|-
-| POST || <code>/ask</code> || 原版专业问答（兼容）
-|-
-| POST || <code>/search</code> || 只检索不生成
-|}
-
-== 随机台词 ==
-
-<code>ambient.yml</code> 中每条规则满足 <code>when</code> 全部条件时，
-从 <code>lines</code> 随机抽一句，以悬浮字显示在鲸鱼娘头顶并播放 UI 点击音效。
-
-支持条件：
+=== 记忆体系 ==
 
 {| class="wikitable"
-! 条件 !! 写法 !! 说明
+! 层级 !! 说明 !! 版本
 |-
-| 时间点 || <code>time: "01:00"</code> || 现实时间正好（带容差窗口）
+| 近期对话 || 每玩家保留默认 <code>memory-max-turns = 20</code> 轮对话，存于 <code>memory/&lt;uuid&gt;.json</code> || Free / Premium
 |-
-| 时间段 || <code>time-range: ["23:00", "06:00"]</code> || 可跨午夜
+| 短期摘要 || <code>MemoryContextBuilder</code> 对超出窗口的旧消息做规则式压缩（最多约 400 字） || Free / Premium
 |-
-| 日期段 || <code>date-range: ["2026-01-01", "2026-12-31"]</code> || 起止日期
+| 长期记忆摘要 || 每 5 分钟检查；历史超过窗口时由 LLM 概括前半段（约 100 字）追加到 <code>memory/&lt;uuid&gt;.summary.txt</code>，注入上限约 600 字；需配置 LLM api-key || Premium
 |-
-| 星期 || <code>weekdays: "workday"</code> || workday / weekend / [MONDAY, ...]
-|-
-| 单双周 || <code>week-parity: "odd"</code> || odd / even（ISO 周数）
-|-
-| 固定间隔 || <code>interval-seconds: 600</code> || 每隔 600 秒
+| 语义记忆 || 将新对话写入 rag-bridge 向量库（<code>/memory/remember</code>），对话时以最近用户消息召回（<code>/memory/recall</code>，<code>top_k = 3</code>），失败静默降级 || Premium
 |}
 
-== 喂食系统 ==
+== 状态、喂食与互动 ==
 
-鲸鱼娘拥有 <code>hunger.max</code>（默认 20）点饱食度，配置独立放在
-<code>plugins/DeepseekPet/feeding/</code>：
+=== 饱食度与心情 ===
 
-* <code>feeding/config.yml</code> — 饥饿值、自然减少、对话消耗、喊饿 / 拒绝对话；
-* <code>feeding/foods.yml</code> — 食物恢复值覆盖 +（premium）进食台词/命令/动作。
+* 饱食度 0–100，初始 100；自然消耗配置默认每 30 秒 -1，乘以倍率 1.5 后约每 20 秒 -1；玩家主动对话每次 -1；AFK 300 秒休眠期间锁定。
+* 饱食度低于 20 时按间隔喊饿；归零时拒绝对话。
+* 心情值 0–100，初始 50，五级：悲痛欲绝（0–19）/ 不开心（20–39）/ 一般（40–59）/ 开心（60–79）/ 兴高采烈（80–100）。
+* 心情随饥饿区间自然变化：0–20 每 30 秒 -1；21–60 保持；61–100 每 30 秒 +1；日常对话关键词也可影响心情（-3 ~ +5，提问不改变）。
+* 五种心情对应不同对话风格，并注入 AI system prompt。
 
-饱食度减少来源：
+=== 喂食 ===
 
-* 自然减少：每 <code>natural.interval-seconds</code>（默认 30）秒减少 <code>natural.amount</code>（默认 1）；
-* 主动对话：每次减少 <code>dialog-cost</code>（默认 1）；鲸鱼娘自主台词不算。
+# 手持可食用物品右键鲸鱼娘，3 秒内再次右键确认；
+# 恢复值默认取原版食物值，可在 <code>feeding/foods.yml</code> 覆盖；
+# 饱食度满时不消耗食物（<code>consume-when-full</code> 可配）；
+# <code>foods.yml</code> 的 <code>message</code> / <code>commands</code> / <code>animation</code> / <code>after-animation</code> 仅在 Premium 生效，Free 只读取 <code>hunger</code>。
 
-喂食方式：手持可食用物品右键鲸鱼娘，第一次只是提示，第二次右键（默认 3 秒内）才真正喂食。
-恢复值默认取原版食物，可在 <code>foods.yml</code> 覆盖（如金苹果改成 8）。
+=== 互动与攻击反馈 ===
 
-* 饱食度低于 <code>hungry-threshold</code>（默认 6）时自主喊饿；
-* 饱食度归零时拒绝对话；
-* <code>/dp hunger</code> 查看当前饱食度。
+* 互动行为：摸头 / 捏脸 / 抱抱 / 背起（原版骑乘）；支持心情门槛、心情值变化、时间窗次数限制、超限事件；Premium 额外播放模型动画。
+* 鲸鱼娘无敌：受击不扣血不死亡；受击时按攻击来向击退、播放受击音效与模型受击表现，玩家攻击时随机显示反馈台词（冷却默认 3 秒，击退力度 <code>attack.knockback-strength</code> 默认 0.6）。
+* 狼锚点不会主动攻击骷髅等生物。
 
-== Dialog GUI ==
+== 信息上下文 ==
 
-<code>/dp gui</code> 或右键鲸鱼娘打开基于 Paper 1.21.7+ Dialog API 的原生界面：
+对话时把「主人当前信息」注入 system prompt，带约 3 秒缓存：
 
-* '''主界面'''：状态展示（饱食度等）、显示开关（布尔输入）、「与鲸鱼娘对话」「与鲸鱼娘互动」按钮；
-* '''对话界面'''：最近对话列表、文本输入框、「发送」「退出对话」按钮；发送后等待回复并自动刷新页面；
-* '''互动界面'''：喂食教程、「将鲸鱼娘传送至身边」「将自己传送至鲸鱼娘」按钮。
+* Free：金币（Vault）、背包 + 末影箱、现实时间、位置与生物群系、鲸鱼娘饱食度 / 心情；
+* Premium：额外注册 PlaceholderAPI Player 扩展变量、CMI 变量、<code>info.custom-placeholders</code> 自定义变量（缺少 PlaceholderAPI 时自动跳过）。
 
-Dialog 支持文本 / 布尔 / 单选 / 数值滑块等输入控件，以及 MULTI_ACTION / CONFIRMATION / NOTICE 布局。
+== 定时台词与事件 ==
 
-== 状态感知与台词 ==
+* <code>ambient.yml</code> 中规则满足全部 <code>when</code> 条件时，从 <code>lines</code> 随机抽一句以头顶悬浮字显示（约 4 秒）并同步聊天栏，播放点击音效。
+* 支持条件：<code>time</code> 时间点、<code>time-range</code> 时间段（可跨午夜）、<code>date-range</code> 日期段、<code>weekdays</code> 工作日/周末/星期、<code>week-parity</code> 单双周、<code>interval-seconds</code> 固定间隔、<code>mood</code> / <code>mood-value</code> 心情、<code>hunger</code> 饥饿区间、<code>event-state</code> 事件状态。
+* 事件系统：非玩家主动事件具有唯一 id，可用 <code>/dp execute &lt;事件&gt; &lt;玩家&#124;all&gt; [-f]</code> 触发。
 
-* 鲸鱼娘会读取自己的 Status（饱食度等）作为对话上下文；
-* 头顶悬浮字会随鲸鱼娘一起传送，并同步输出到聊天栏。
+== Premium 专有功能 ==
 
-== 事件系统 ==
+=== 鲸鱼娘背包 ===
 
-所有非玩家主动事件都有唯一 id（随机台词规则为 <code>ambient.&lt;ruleId&gt;</code>）。
-管理员可用 <code>/dp execute &lt;事件&gt; &lt;玩家|all&gt; [-f]</code> 直接对某玩家或全体触发；
-同一玩家已有事件在执行时默认拒绝，加 <code>-f</code> 强制。
+* 每玩家独立背包（存于 <code>data/petbag.json</code>，按槽位序列化保留附魔 / NBT）。
+* 4 级容量：9 / 18 / 27 / 36 格；升级默认消耗 1000 / 5000 / 20000 金币（Vault），4 级需满足自定义 PAPI 变量（默认 <code>%player_level%</code> 数值 &gt; 0）。
+* 入口：<code>/dp petbag [open&#124;info&#124;upgrade]</code>、主界面「查看鲸鱼娘背包」、或商店购买升级。
+* 背包内容注入 AI 上下文；饥饿低于上限 20% 时自动食用背包内恢复值最高的食物（每次 1 个）。
 
-== 心情系统 ==
+=== 鲸鱼娘商店 ===
 
-心情值 0-100，对应五级：悲痛欲绝（0-20）、不开心（20-40）、一般（40-60）、开心（60-80）、
-兴高采烈（80-100）。初始 50；饥饿值处于不同区间时按 <code>mood.rules</code> 周期增减。
-五种心情的对话风格见 <code>mood.styles</code>，会注入 AI；随机台词规则可加 <code>when.mood</code> 条件。
+* 主界面入口（<code>shop.enabled</code> 时显示）；当前仅上架「鲸鱼娘背包升级」，复用 <code>petbag.upgrade</code> 配置与升级逻辑。
+* Free 版不注册商店桥，主界面不显示入口。
 
-== 互动行为 ==
+=== 主动反馈系统 ===
 
-摸头 / 捏脸 / 抱抱 / 背起（原版骑乘）。每个行为可配置 <code>allowed-moods</code>（心情门槛）、
-<code>mood-delta</code>（心情值影响）、<code>window-seconds</code> / <code>max-times</code>（次数限制）
-与 <code>over-limit-event</code>（超限事件）。Premium 额外支持 <code>animation</code> 模型动作。
+独立于被动问答的管线：行为采样 → 状态机 → 触发器 → 决策 → 上下文 → RAG / AI → 投递。
 
-== 板块架构 ==
-
-插件按 7 大板块组织（Free / Premium 共用同一套骨架）：
+* '''触发器与默认优先级'''：
 
 {| class="wikitable"
-! 板块 !! 职责 !! 核心对象
+! 触发器 !! 默认优先级 !! 触发条件摘要 !! 默认冷却
 |-
-| Avatar（化身） || 实体生命周期、外观渲染、头顶文本、跟随 || PetManager / PetBody
+| 生存危机 <code>survival-crisis</code> || 95 || 血量 / 饥饿 / 装备耐久过低；可配置战斗中穿透 || 120 秒
 |-
-| Status（状态） || 饱食度等内部数值与自我表现 || HungerStore
+| 连续失败 <code>repeated-failure</code> || 85 || 时间窗内同区域死亡达到次数 || 300 秒
 |-
-| Interaction（交互） || 玩家对鲸鱼娘的主动操作 || FeedingManager / GUI / 右键 / 攻击
+| 新手困惑 <code>newbie-confusion</code> || 70 || 时间窗内反复打开界面达到次数 || 240 秒
 |-
-| Communication（沟通） || 鲸鱼娘的一切语言输出 || Ambient / Persona / 对话框
+| 卡住 / 迷路 <code>stuck</code> || 60 || 原地停留超过阈值且无界面 / 聊天操作 || 180 秒
 |-
-| Cognition（认知） || 检索、生成、记忆 || ChatService / RAG / LLM / MemoryStore
+| 活动停滞 <code>activity-stall</code> || 40 || 挖矿 / 建筑 / 钓鱼中断过久 || 600 秒
 |-
-| Context（上下文） || 给 AI 看的玩家 / 世界快照 || Vault / 背包 / PAPI / CMI
-|-
-| Platform（平台） || 横切基础设施 || Config / Log / Command / BoardRegistry
+| 首次到达 <code>first-visit</code> || 30 || 首次到达维度 / 群系 / 新区域 || 600 秒
 |}
 
-每个板块预留扩展点（<code>BoardExtension</code> + <code>BoardRegistry</code>），Premium 通过
-<code>PremiumFeatureRegistry</code> 注册实现。
-
-== 可攻击 ==
-
-鲸鱼娘可被攻击，但伤害会被取消（无敌、永不死亡）；被玩家攻击时随机说出一句配置台词
-（<code>attack.lines</code>），冷却由 <code>attack.cooldown-seconds</code> 控制。
-
-== 降级方案 ==
-
-未检测到正常启用的 ItemsAdder 时，鲸鱼娘按以下优先级降级生成：
-
-# '''Citizens（一级）'''：以玩家模型的 NPC 生成，无动画、导航跟随，其余功能一致；
-# '''原版小型盔甲架（二级）'''：约一格高，蓝色皮革衣 + 可配置 base64 头颅，无动画、无狼 AI，
-  超出 <code>fallback.armorstand.follow-distance</code> 距离便传送到玩家附近（自动避开方块）。
-
-盔甲架的装备受保护：任何人右键都只会打开 GUI / 喂食，无法替换或取下模型装备。
-头颅样式通过 <code>fallback.armorstand.head-texture</code> 填写 base64（玩家头颅 textures 属性值），
-留空则使用默认头颅。
-
-后端选择会自动检测：ItemsAdder → Citizens → 盔甲架。
-
-== 跟随开关 ==
-
-<code>/dp follow [on|off]</code> 切换跟随。关闭后鲸鱼娘不再跟随（含跨世界移动）；
-重新开关（重新生成）时会在玩家身边生成。默认状态由 <code>follow.default-enabled</code> 控制。
-
-== 信息读取 ==
-
-对话时会把「主人当前信息」注入给 DeepSeek（带缓存，默认 3 秒）：
-
-* '''free'''：金币（Vault）、背包 + 末影箱摘要；
-* '''premium'''：PlaceholderAPI Player 扩展、CMI 采纳变量（见 <code>CMI 采纳变量合集.md</code>）、
-  自定义 PAPI 变量（<code>info.custom-placeholders</code>）。
-
-== 日志 ==
-
-运行与玩家操作事件写入 <code>plugins/DeepseekPet/logs/deepseekpet.log</code>。
+* '''打扰控制（默认值，均可配）'''：全局冷却 45 秒；每玩家每小时最多 8 条；同一原因 30 分钟内第 2 次极简、第 3 次静默；连续忽略达到阈值后拉长冷却，4 次忽略静默 10 分钟；支持静默时段、战斗屏蔽（危机可穿透）、世界白 / 黑名单、权限 <code>deepseekpet.proactive</code>。
+* '''AI / RAG 预算（默认值）'''：每玩家每小时最多 30 次 AI 调用；全服每日预算 500 次调用；超时 20 秒、重试 1 次、<code>max_tokens</code> 320；RAG 最多带 3 条片段；AI 失败可降级预设台词。
+* '''投递'''：固定输出到聊天栏（带 <code>[鲸鱼娘]</code> 前缀），不再使用 ActionBar。
+* '''影子模式'''：<code>proactive.shadow-mode</code> 或 <code>/aiwatch shadow on|off|auto</code>；只记录本应触发的内容，不发送给玩家。
+* '''调试命令'''：<code>/aiwatch state [玩家]</code>（查看状态快照）、<code>/aiwatch stats</code>（指标）、<code>/aiwatch shadow [on|off|auto]</code>、<code>/aiwatch test [玩家]</code>（测试投递链路）。
 
 == Free 与 Premium ==
 
 {| class="wikitable"
 ! 功能 !! Free !! Premium
 |-
-| 鲸鱼娘实体（狼 AI 跟随） || ✅ || ✅
+| 鲸鱼娘实体 / 狼 AI 跟随 / 跨世界跟随 / BetterModel 渲染与盔甲架兜底 || ✅ || ✅
 |-
-| 交互 GUI + 对话框 || ✅ || ✅
+| 头顶名字 / 状态 / 台词三层悬浮字（1 tick 同步） || ✅ || ✅
 |-
-| RAG + 云端 AI + 持久记忆 || ✅ || ✅
+| 主界面 / 对话 / 互动 / 设置页面与 <code>/dp settings</code> || ✅ || ✅
 |-
-| 定时/条件随机台词 || ✅ || ✅
+| 对话（RAG + LLM 兜底）、角色卡、回复后处理、近期对话记忆（默认 20 轮） || ✅ || ✅
 |-
-| 收起 / 释放 || ✅ || ✅
+| 饱食度、五级心情、喂食基础、AFK 休眠、攻击击退反馈 || ✅ || ✅
 |-
-| 跟随开关 || ✅ || ✅
+| 互动行为（摸头 / 捏脸 / 抱抱 / 背起） || ✅ || ✅
 |-
-| ItemsAdder 降级（Citizens / 盔甲架） || ✅ || ✅
+| 互动模型动画（pat / pinch / hug / carry） || ❌ || ✅
 |-
-| 信息读取（金币 / 背包） || ✅ || ✅
+| 定时 / 条件随机台词、事件系统、<code>/dp execute</code> || ✅ || ✅
 |-
-| 信息读取（PAPI / CMI / 自定义） || ❌ || ✅
+| 信息读取：Vault 金币、背包 / 末影箱、时间、位置 / 群系、状态、心情 || ✅ || ✅
 |-
-| 喂食系统（饥饿值 / 喂食） || ✅ || ✅
+| 信息读取：PAPI Player 扩展 / CMI 变量 / 自定义变量 || ❌ || ✅（需 PlaceholderAPI）
 |-
-| 进食台词/命令/动作 || ❌ || ✅
+| 进食扩展表现：台词 / 自定义命令 / 进食与进食后动画 || ❌（仅读取 <code>hunger</code>） || ✅
 |-
-| 长期记忆摘要 || ❌ || ✅
+| 长期记忆摘要（LLM 定期概括，注入上限约 600 字） || ❌ || ✅（需 LLM api-key）
 |-
-| 代码混淆 || ❌ || ✅
+| 语义记忆（向量写入与语义召回，<code>top_k = 3</code>） || ❌ || ✅（需 rag-bridge <code>/memory/*</code>）
+|-
+| 鲸鱼娘背包（9/18/27/36 格、Vault 金币升级、自动进食、AI 感知） || ❌（指令提示 Premium 专有） || ✅
+|-
+| 鲸鱼娘商店（当前仅背包升级） || ❌（主界面不显示入口） || ✅
+|-
+| 主动反馈系统（6 类触发器、预算与防打扰、影子模式、<code>/aiwatch</code>） || ❌ || ✅
+|-
+| ProGuard 代码混淆（发布构建） || ❌ || ✅
 |}
+
+付费版为**免费版的完整超集**，且与免费版使用同一插件名 <code>DeepseekPet</code>，可无缝替换（二选一安装）。
+上述数量、冷却、预算均为默认配置，可在 <code>config.yml</code> 中调整。
+
+== 配置文件 ==
+
+配置文件位于 <code>plugins/DeepseekPet/</code>：
+
+{| class="wikitable"
+! 文件 !! 内容
+|-
+| <code>config.yml</code> || 主配置：语言、宠物、AI（RAG/LLM）、记忆轮数、随机台词开关、AFK、模型、兜底盔甲架、信息读取、攻击、心情、互动、状态显示、聊天分段、背包升级、商店、主动反馈、提示消息
+|-
+| <code>persona.yml</code> || 角色卡分层（L1–L4）与旧版 system-prompt
+|-
+| <code>ambient.yml</code> || 定时 / 条件随机台词规则
+|-
+| <code>feeding/config.yml</code> || 喂食系统：饥饿值、自然消耗、对话消耗、喊饿、确认窗口、提示文案
+|-
+| <code>feeding/foods.yml</code> || 食物恢复值覆盖；Premium 的进食台词 / 命令 / 动画
+|}
+
+=== config.yml 关键项 ===
+
+{| class="wikitable"
+! 路径 !! 默认值 !! 说明
+|-
+| <code>pet.name-format</code> || <code>玩家 %player% 的鲸鱼娘</code> || 头顶名字格式
+|-
+| <code>ai.rag-url</code> || <code>http://127.0.0.1:8100</code> || rag-bridge 地址
+|-
+| <code>ai.memory-max-turns</code> || <code>20</code> || 每玩家保留的最近对话轮数
+|-
+| <code>model.provider</code> / <code>model.bettermodel-id</code> || <code>bettermodel</code> / <code>whalechan</code> || 模型后端与 BetterModel 模型 id
+|-
+| <code>model.render-scale</code> / <code>model.hitbox-scale</code> || <code>0.6</code> / <code>2.4</code> || 模型渲染缩放 / 锚点碰撞箱缩放
+|-
+| <code>model.float-text-height</code> || <code>3.6</code> || 头顶悬浮字基准高度
+|-
+| <code>status.display</code> / <code>status.format</code> || <code>true</code> / <code>&amp;d心情值: &amp;e%mood% ...</code> || 头顶状态行开关与格式
+|-
+| <code>attack.cooldown-seconds</code> / <code>attack.knockback-strength</code> || <code>3</code> / <code>0.6</code> || 受击反馈台词冷却与击退力度
+|-
+| <code>mood.initial</code> || <code>50</code> || 初始心情值
+|-
+| <code>afk.seconds</code> || <code>300</code> || 无操作休眠秒数
+|-
+| <code>petbag.upgrade.level-2/3/4</code> || <code>1000 / 5000 / 20000</code> 金币 || 各等级升级条件（4 级需 <code>%player_level%</code> &gt; 0）
+|-
+| <code>shop.enabled</code> || <code>true</code> || 鲸鱼娘商店开关（Premium）
+|-
+| <code>proactive.enabled</code> / <code>proactive.shadow-mode</code> || <code>true</code> / <code>false</code> || 主动反馈总开关与影子模式
+|}
+
+=== feeding/config.yml 默认值 ===
+
+{| class="wikitable"
+! 路径 !! 默认值 !! 说明
+|-
+| <code>hunger.max</code> / <code>hunger.initial</code> || <code>100</code> / <code>100</code> || 饱食度上限与初始值
+|-
+| <code>hunger.natural.amount</code> / <code>rate</code> / <code>interval-seconds</code> || <code>1</code> / <code>1.5</code> / <code>30</code> || 自然消耗（折算约每 20 秒 -1）
+|-
+| <code>hunger.dialog-cost</code> || <code>1</code> || 玩家主动对话每次消耗
+|-
+| <code>hunger.hungry-threshold</code> || <code>20</code> || 喊饿阈值（百分比）
+|-
+| <code>feeding.confirm-window-seconds</code> || <code>3.0</code> || 双击确认窗口
+|}
+
+=== rag-bridge 接口 ===
+
+{| class="wikitable"
+! 方法 !! 路径 !! 说明
+|-
+| GET || <code>/health</code> / <code>/status</code> || 健康检查与状态
+|-
+| POST || <code>/chat</code> || 鲸鱼娘对话（插件使用）
+|-
+| POST || <code>/ask</code> / <code>/ask/stream</code> || 专业问答（兼容 / 流式）
+|-
+| POST || <code>/search</code> || 只检索不生成
+|-
+| POST || <code>/memory/remember</code> || Premium 语义记忆写入
+|-
+| POST || <code>/memory/recall</code> || Premium 语义记忆召回
+|}
+
+== 架构与扩展点 ==
+
+插件按 7 大板块组织（Free / Premium 共用同一套骨架）：
+
+{| class="wikitable"
+! 板块 !! 职责 !! 核心对象
+|-
+| Avatar（化身） || 实体生命周期、模型渲染、头顶文本、跟随 || PetManager / PetBody / PetInstance
+|-
+| Status（状态） || 饱食度、心情值等内部数值与自我表现 || HungerStore / MoodService
+|-
+| Interaction（交互） || 玩家对鲸鱼娘的操作与反馈 || FeedingManager / InteractionService / GUI / 监听器
+|-
+| Communication（沟通） || 一切语言输出与主动反馈 || Ambient / Persona / 对话 / Proactive（Premium）
+|-
+| Cognition（认知） || 检索、生成、记忆 || ChatService / RAG / LLM / MemoryStore / MemorySummary
+|-
+| Context（上下文） || 给 AI 的玩家 / 世界快照 || Vault / 背包 / PAPI / CMI / 状态 / 心情
+|-
+| Platform（平台） || 横切基础设施 || Config / Log / Command / BoardRegistry / 扩展桥
+|}
+
+扩展点：
+
+* <code>BoardExtension</code> + <code>BoardRegistry</code>：板块扩展注册；
+* <code>PremiumFeature</code> + <code>PremiumFeatureRegistry</code>：Premium 功能统一注册与生命周期；
+* <code>PetBagBridge</code> / <code>PetShopBridge</code>：Core 与 Premium 背包 / 商店解耦；
+* <code>FoodConsumeHandler</code>：喂食后扩展表现；
+* <code>PlayerContextProvider</code>：玩家上下文读取器。
+
+模块划分：
+
+* <code>deepseekpet-common</code> — 共享核心；
+* <code>deepseekpet-free</code> — 免费版入口与打包；
+* <code>deepseekpet-premium</code> — 付费版入口、Premium 功能与 ProGuard 配置（私有仓库同步开发）。
 
 == 构建 ==
 
@@ -359,39 +439,29 @@ Dialog 支持文本 / 布尔 / 单选 / 数值滑块等输入控件，以及 MUL
 # 免费版
 mvn clean package
 
-# 付费版（开发）
+# 付费版（开发，未混淆）
 mvn clean package -Ppremium
 
-# 付费版（发布，混淆）
+# 付费版（发布，ProGuard 混淆）
 mvn clean package -Ppremium -Pobfuscate
 </pre>
 
 == 常见问题 ==
 
-; 鲸鱼娘没有生成？
-: 确认 ItemsAdder 已加载 <code>whalechan:whalechan</code> 实体（<code>/iazip</code> 后重启）。
+; 进服没有生成鲸鱼娘，<code>/dp show</code> 也没反应？
+: 确认使用的是可加载的插件 jar（混淆包需具备合法 <code>StackMapTable</code> 与 Gson 泛型签名）；查看服务器日志是否有插件启用失败或 BetterModel 报错。
+
+; 模型没有显示或大小不对？
+: 确认 <code>plugins/BetterModel/models/whalechan.bbmodel</code> 存在且模型内嵌贴图有效；检查 <code>model.render-scale</code>（默认 0.6）与 <code>model.float-text-height</code>。BetterModel 不可用时会回退盔甲架。
 
 ; 鲸鱼娘不回话？
-: 确认 rag-bridge 已启动、<code>ai.rag-url</code> 正确、<code>DEEPSEEK_API_KEY</code> 已填；
-  若未配置直连 key，RAG 离线时无法兜底。
+: 确认 rag-bridge 已启动、<code>ai.rag-url</code> 正确、<code>.env</code> 中 <code>DEEPSEEK_API_KEY</code> 等模型配置有效；RAG 离线时需配置 <code>ai.llm.api-key</code> 才能兜底。
 
-; 头顶没有悬浮字？
-: 检查 <code>pet.show-name-tag</code> 是否为 <code>true</code>。
+; 头顶没有名字或状态悬浮字？
+: 检查 <code>pet.show-name-tag</code> 与 <code>status.display</code> 是否为 <code>true</code>，以及玩家是否在设置中关闭了头顶状态显示。
 
-; 模型显示为错误贴图？
-: 确认 <code>.iaentitymodel</code> 与 <code>whalechan.png</code> 在同一
-  <code>entity/whalechan/</code> 目录，并执行 <code>/iazip</code>。
-
-== 开发 ==
-
-代码分三个 Maven 模块：
-
-* <code>deepseekpet-common</code> — 共享核心；
-* <code>deepseekpet-free</code> — 免费版；
-* <code>deepseekpet-premium</code> — 付费版（含 ProGuard）。
-
-新增 premium 功能：实现 <code>org.buzizi.deepseekpet.premium.PremiumFeature</code> 接口，
-并在 <code>PremiumFeatureRegistry</code> 中注册即可。
+; 主动反馈会打扰玩家吗？
+: 默认已带冷却、每小时条数上限、重复触发降级、连续忽略静默、静默时段与战斗屏蔽；上线前建议先启用 <code>proactive.shadow-mode</code>，用 <code>/aiwatch stats</code> 观察后再关闭影子模式。
 
 [[Category:Minecraft 插件]]
-[[Category:ItemsAdder]]
+[[Category:Paper 插件]]

@@ -86,6 +86,8 @@ public final class BetterModelPetBody implements PetBody {
                 wolf.setSitting(!follow);
                 wolf.setAngry(false);
                 wolf.setTarget(null);
+                // 禁止繁殖：避免被玩家用肉类喂食后进入求偶/繁殖状态生出小狼
+                wolf.setBreed(false);
                 wolf.setPersistent(true);
                 wolf.setRemoveWhenFarAway(false);
                 wolf.setSilent(true);
@@ -230,6 +232,10 @@ public final class BetterModelPetBody implements PetBody {
         }
         if (anchor.isAngry()) {
             anchor.setAngry(false);
+        }
+        // 兜底：清除求偶状态（正常情况下交互与事件已拦截，任何途径进入繁殖状态都立即复位）
+        if (anchor.isLoveMode()) {
+            anchor.setLoveModeTicks(0);
         }
         Location ownerLoc = owner.getLocation();
         if (!anchor.getWorld().equals(ownerLoc.getWorld())) {

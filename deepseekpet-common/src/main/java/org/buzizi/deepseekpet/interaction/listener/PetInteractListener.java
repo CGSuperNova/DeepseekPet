@@ -56,8 +56,11 @@ public final class PetInteractListener implements Listener {
             return;
         }
         Player player = event.getPlayer();
-        // 只有主人能交互
+        // 非主人：取消原版实体交互。
+        // 狼锚点仍是原版狼，若不取消，其他玩家拿肉类右键会触发原版喂食/求偶，
+        // 给两只鲸鱼娘喂食就会进入繁殖并生出小狼；同时也会阻止改项圈 / 切换坐下等原版行为。
         if (!pet.owner().getUniqueId().equals(player.getUniqueId())) {
+            event.setCancelled(true);
             return;
         }
         // 狼实体可能同时触发 PlayerInteractEntityEvent 与 PlayerInteractAtEntityEvent，
